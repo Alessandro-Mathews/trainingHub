@@ -550,12 +550,19 @@ def check_http(bodies):
 
 def run():
     development = ROOT / 'data/traininghub.db'
-    before = hashlib.sha256(development.read_bytes()).digest()
+    development_exists_before = development.exists()
+    if development_exists_before:
+        before = hashlib.sha256(development.read_bytes()).digest()
     try:
         check_http(check_javascript())
     finally:
-        assert hashlib.sha256(development.read_bytes()).digest() == before, 'Development database changed'
-    print('TH-39 development database unchanged.')
+        if development_exists_before:
+            assert development.exists(), 'Development database removed'
+            assert hashlib.sha256(development.read_bytes()).digest() == before, 'Development database changed'
+        else:
+            assert not development.exists(), 'Development database created'
+    print('TH-39 development database unchanged.' if development_exists_before
+          else 'TH-39 development database remained absent.')
 
 
 if __name__ == '__main__':
