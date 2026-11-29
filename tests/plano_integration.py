@@ -303,6 +303,52 @@ def run():
                         request("PUT", endpoint, VALID, 400)
                         request("PUT", endpoint + "/status", {"ativo": False}, 400)
 
+                    # TH-42 preserves literal numeric tokens instead of normalizing them through json.dumps.
+                    for literal in (
+                        b'{"nome":"TH42 cientifico","valor_centavos":1e2,"duracao_dias":30}',
+                        b'{"nome":"TH42 cientifico","valor_centavos":100,"duracao_dias":1e2}',
+                    ):
+                        previous = snapshot()
+                        request("POST", "/api/planos", literal, 400)
+                        request("PUT", path, literal, 400)
+                        assert snapshot() == previous, "Scientific notation changed plans"
+
+                    # Characterize the existing permissive Plano parser: the last duplicate value wins.
+                    duplicated = request("POST", "/api/planos",
+                        b'{"nome":"TH42 primeiro","nome":"TH42 ultimo",'
+                        b'"descricao":null,"descricao":"Contrato lexical",'
+                        b'"valor_centavos":0,"valor_centavos":7990,"duracao_dias":1,"duracao_dias":30}', 201)
+                    assert {key: duplicated[key] for key in ("nome", "descricao", "valor_centavos", "duracao_dias")} == {
+                        "nome": "TH42 ultimo", "descricao": "Contrato lexical", "valor_centavos": 7990, "duracao_dias": 30}
+                    persisted(duplicated)
+                    duplicated_path = f'/api/planos/{duplicated["id"]}'
+                    assert request("GET", duplicated_path) == duplicated
+                    edited_duplicate = request("PUT", duplicated_path,
+                        b'{"nome":"TH42 edicao primeira","nome":"TH42 edicao ultima",'
+                        b'"valor_centavos":1,"valor_centavos":4200,"duracao_dias":1,"duracao_dias":7}')
+                    assert {key: edited_duplicate[key] for key in ("nome", "descricao", "valor_centavos", "duracao_dias")} == {
+                        "nome": "TH42 edicao ultima", "descricao": None, "valor_centavos": 4200, "duracao_dias": 7}
+                    assert {key: edited_duplicate[key] for key in ("id", "academia_id", "ativo", "criado_em")} == {
+                        key: duplicated[key] for key in ("id", "academia_id", "ativo", "criado_em")}
+                    persisted(edited_duplicate)
+                    assert request("GET", duplicated_path) == edited_duplicate
+                    duplicate_status = request("PUT", duplicated_path + "/status", b'{"ativo":true,"ativo":false}')
+                    assert duplicate_status == edited_duplicate | {"ativo": False}
+                    persisted(duplicate_status)
+                    assert request("GET", duplicated_path) == duplicate_status
+
+                    # A dedicated authenticated session must be revoked before parsing a valid commercial POST.
+                    revoked = login(100)
+                    previous = snapshot()
+                    sql("UPDATE academia SET ativo=0 WHERE id=1")
+                    try:
+                        request("POST", "/api/planos", VALID | {"nome": "TH42 academia revogada"}, 401, revoked)
+                        assert snapshot() == previous, "Revoked academy created a plan"
+                    finally:
+                        sql("UPDATE academia SET ativo=1 WHERE id=1")
+                    request("POST", "/api/planos", VALID | {"nome": "TH42 academia revogada"}, 401, revoked)
+                    create(VALID | {"nome": "TH42 academia restaurada"}, login(100))
+
                     # Independent clients start together; UNIQUE, not request ordering, selects one winner.
                     race_clients = [login(100), login(101)]
                     barrier = threading.Barrier(2)

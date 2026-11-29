@@ -273,6 +273,65 @@ def run():
                         request("GET", f"/api/matriculas/{identity}", expected=400)
                         request("GET", f"/api/alunos/{identity}/matriculas", expected=400)
 
+                    # TH-42 starts the commercial cycle with the Plano API, then observes
+                    # the same contract through administrative and authenticated own reads.
+                    owner_context = request("GET", "/api/auth/me", client=aluno)
+                    assert owner_context["role"] == "ALUNO"
+                    owner = next(value for value in request("GET", "/api/alunos", client=gestor)
+                                 if value["usuario_id"] == owner_context["userId"])
+                    assert owner["id"] != owner_context["userId"]
+                    cycle_plan = request("POST", "/api/planos", {
+                        "nome": "TH42 ciclo comercial", "descricao": "Plano criado pela API",
+                        "valor_centavos": 15990, "duracao_dias": 30}, 201, gestor)
+                    cycle_body = {"aluno_id": owner["id"], "plano_id": cycle_plan["id"]}
+                    cycle = create(cycle_body, gestor)
+                    assert tuple(cycle[key] for key in FIELDS[4:7]) == (
+                        cycle_plan["nome"], cycle_plan["valor_centavos"], cycle_plan["duracao_dias"])
+                    historical(cycle, gestor)
+                    # A second active contract for the same Aluno/Plano detects broad updates.
+                    cycle_control = create(cycle_body, gestor)
+                    assert cycle_control["id"] != cycle["id"]
+                    own_before_cancel = request("GET", "/api/me/matriculas", client=aluno)
+                    assert cycle in own_before_cancel and cycle_control in own_before_cancel
+                    assert all(value["aluno_id"] == owner["id"] and value["academia_id"] == 1
+                               for value in own_before_cancel)
+
+                    catalog_before_cancel = sql("SELECT * FROM plano ORDER BY id")
+                    other_contracts_before = sql("SELECT * FROM matricula WHERE id<>? ORDER BY id", (cycle["id"],))
+                    tenant_b_before = {
+                        table: sql(f"SELECT * FROM {table} WHERE academia_id=2 ORDER BY id")
+                        for table in ("plano", "matricula")}
+                    plan_before_cancel = request("GET", f'/api/planos/{cycle_plan["id"]}', client=gestor)
+                    assert request("GET", f'/api/matriculas/{cycle_control["id"]}', client=gestor) == cycle_control
+                    foreign_plan_before = request("GET", f'/api/planos/{foreign["plano_id"]}', client=admin_b)
+                    assert request("GET", f'/api/matriculas/{foreign["id"]}', client=admin_b) == foreign
+
+                    cycle_cancelled = request("PUT", f'/api/matriculas/{cycle["id"]}/cancelamento',
+                                              client=gestor, content_type=None)
+                    assert cycle_cancelled["situacao"] == "CANCELADA" and cycle_cancelled["cancelado_em"] is not None
+                    assert {key: cycle_cancelled[key] for key in FIELDS} == {key: cycle[key] for key in FIELDS}
+                    historical(cycle_cancelled, gestor)
+                    assert request("GET", "/api/me/matriculas", client=aluno) == [
+                        cycle_cancelled if value["id"] == cycle["id"] else value for value in own_before_cancel]
+                    assert request("GET", f'/api/planos/{cycle_plan["id"]}', client=gestor) == plan_before_cancel
+                    assert request("GET", f'/api/matriculas/{cycle_control["id"]}', client=gestor) == cycle_control
+                    assert request("GET", f'/api/planos/{foreign["plano_id"]}', client=admin_b) == foreign_plan_before
+                    assert request("GET", f'/api/matriculas/{foreign["id"]}', client=admin_b) == foreign
+                    assert sql("SELECT * FROM plano ORDER BY id") == catalog_before_cancel
+                    assert sql("SELECT * FROM matricula WHERE id<>? ORDER BY id", (cycle["id"],)) == other_contracts_before
+                    assert {table: sql(f"SELECT * FROM {table} WHERE academia_id=2 ORDER BY id")
+                            for table in ("plano", "matricula")} == tenant_b_before
+
+                    # Revoke a dedicated session after login without disturbing other actors.
+                    revoked_academy = login(100)
+                    before_revocation = snapshot()
+                    sql("UPDATE academia SET ativo=0 WHERE id=1")
+                    try:
+                        request("POST", "/api/matriculas", cycle_body, 401, revoked_academy)
+                        assert snapshot() == before_revocation
+                    finally:
+                        sql("UPDATE academia SET ativo=1 WHERE id=1")
+
                     # Historical snapshots survive changes through the existing Plano API.
                     request("PUT", "/api/planos/600", {"nome": "Mensal Novo", "valor_centavos": 12990, "duracao_dias": 45})
                     historical(first)
