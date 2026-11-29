@@ -20,15 +20,29 @@ drogon::HttpResponsePtr messageResponse(drogon::HttpStatusCode status,
     return response;
 }
 
-drogon::HttpResponsePtr contextResponse(const security::AuthSession &user)
+drogon::HttpResponsePtr contextResponse(const security::AuthSession &user, const char *role = nullptr)
 {
     Json::Value json;
     json["userId"] = Json::Int64(user.userId);
     json["academiaId"] = Json::Int64(user.academiaId);
     json["perfilId"] = Json::Int64(user.perfilId);
+    if (role) json["role"] = role;
     auto response = drogon::HttpResponse::newHttpJsonResponse(json);
     response->addHeader("Cache-Control", "no-store");
     return response;
+}
+
+const char *roleName(security::Role role)
+{
+    switch (role)
+    {
+    case security::Role::ADMIN: return "ADMIN";
+    case security::Role::GESTOR: return "GESTOR";
+    case security::Role::INSTRUTOR: return "INSTRUTOR";
+    case security::Role::ALUNO: return "ALUNO";
+    case security::Role::UNKNOWN: return nullptr;
+    }
+    return nullptr;
 }
 }
 
@@ -95,7 +109,8 @@ void AuthController::me(
     std::function<void(const drogon::HttpResponsePtr &)> &&callback) const
 {
     if (!security::AuthorizationGuard::require(req, security::Operation::ContextRead, callback)) return;
-    callback(contextResponse(security::AuthorizationGuard::context(req).identity));
+    const auto &context = security::AuthorizationGuard::context(req);
+    callback(contextResponse(context.identity, roleName(context.role)));
 }
 
 void AuthController::logout(

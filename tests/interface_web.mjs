@@ -824,6 +824,90 @@ try {
   assert.equal(await evaluate(`document.querySelectorAll('#matriculas-rows button').length`),0);
   await evaluate(`window.fetch=window.th40OriginalFetch`);
   console.log('TH-40 Chrome passed: collection joins, exact numeric POST/bodyless PUT, historical snapshot/inactive parents, XSS, create/cancel, asynchronous cancellation and write lock, keyboard/focus, UTC, 1440/1024/768/375px and touch targets.');
+  // TH-41 uses authenticated students and their real, isolated enrollment history.
+  const th41PlanName = '<img src=x onerror="window.th41Injected=true"> Plano contratado TH41';
+  const th41Fixture = await evaluate(`(async () => {
+    const api=await import('/js/api.js');
+    const profile=(await api.getJson('/api/perfis')).find(value=>value.nome==='Aluno'&&value.ativo===1);
+    const students=[];
+    for(const suffix of ['a','empty','peer']){
+      const account=await api.postJson('/api/usuarios',{academia_id:'1',perfil_id:profile.id,
+        nome:'Aluno TH41 '+suffix,email:'th41-'+suffix+'@example.test',senha:${JSON.stringify(password)}});
+      const aluno=await api.postJson('/api/alunos',{usuario_id:account.id});students.push({account,aluno});
+    }
+    const plan=await api.postJson('/api/planos',{nome:${JSON.stringify(th41PlanName)},descricao:null,
+      valor_centavos:'9007199254740993',duracao_dias:'1'});
+    const contracts=[];
+    for(let index=0;index<3;index++)contracts.push(await api.postJson('/api/matriculas',{aluno_id:students[0].aluno.id,plano_id:plan.id}));
+    await api.putWithoutBody('/api/matriculas/'+contracts[2].id+'/cancelamento');
+    await api.postJson('/api/matriculas',{aluno_id:students[2].aluno.id,plano_id:plan.id});
+    await api.putJson('/api/planos/'+plan.id,{nome:'Catálogo atual TH41',descricao:null,valor_centavos:'0',duracao_dias:'30'});
+    await api.putJson('/api/planos/'+plan.id+'/status',{ativo:false});
+    return {students};
+  })()`);
+  assert.notEqual(th41Fixture.students[0].account.id,th41Fixture.students[0].aluno.id);
+  const th41BeforeStudent = requests.length;
+  await click('#logout-button');await loginReady();
+  await fillLogin('1','th41-a@example.test');await click('#login-submit');
+  await until(`location.hash==='#minhas-matriculas' && !document.querySelector('#refresh-minhas-matriculas')?.disabled && document.querySelectorAll('#minhas-matriculas-list > li').length===3`);
+  assert.equal(await evaluate(`document.title`),'Minhas matrículas | TrainingHub');
+  assert.equal(await evaluate(`document.activeElement.id`),'main-content');
+  assert.equal(await evaluate(`document.querySelector('.admin-context').textContent`),'Área do aluno');
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('[data-page]')].filter(value=>!value.hidden).map(value=>value.dataset.page)`),['minhas-matriculas']);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('#minhas-matriculas-list .status-badge')].map(value=>value.textContent)`),['ATIVA','ATIVA','CANCELADA']);
+  assert.equal(await evaluate(`document.querySelector('#minhas-matriculas-list').textContent.includes(${JSON.stringify(th41PlanName)})`),true);
+  assert.equal(await evaluate(`document.querySelector('#minhas-matriculas-list').textContent.includes('Catálogo atual TH41')`),false);
+  assert.match(await evaluate(`document.querySelector('#minhas-matriculas-list').textContent`),/R\$ 90\.071\.992\.547\.409,93/);
+  assert.match(await evaluate(`document.querySelector('#minhas-matriculas-list').textContent`),/Cancelamento/);
+  assert.match(await evaluate(`document.querySelector('#minhas-matriculas-list').textContent`),/\d{2}:\d{2}:\d{2} UTC/);
+  assert.equal(await evaluate(`document.querySelectorAll('#minhas-matriculas-list img, #minhas-matriculas-list script').length`),0);
+  assert.equal(await evaluate(`window.th41Injected===undefined`),true);
+  assert.equal(await evaluate(`document.querySelectorAll('#minhas-matriculas button').length`),2,'Only refresh and retry controls');
+  const th41Own = await evaluate(`import('/js/api.js').then(api=>api.getJson('/api/me/matriculas'))`);
+  assert.equal(th41Own.length,3);assert(th41Own.every(value=>value.aluno_id===th41Fixture.students[0].aluno.id));
+  for(const width of [1440,1024,768,375]){
+    await viewport(width,1000);await delay(150);
+    assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true,`Student overflow at ${width}`);
+    assert.equal(await evaluate(`[...document.querySelectorAll('.minha-matricula-card')].every(value=>value.getBoundingClientRect().width<=innerWidth&&value.scrollWidth<=value.clientWidth)`),true);
+    assert.equal(await evaluate(`document.querySelector('#refresh-minhas-matriculas').getBoundingClientRect().height>=44`),true);
+    await screenshot(`minhas-matriculas-${width}`);
+  }
+  const th41BeforeKeyboard=requests.filter(url=>url===base+'/api/me/matriculas').length;
+  await evaluate(`document.getElementById('refresh-minhas-matriculas').focus()`);
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',unmodifiedText:'\r',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+  await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+  for(let attempt=0;attempt<100&&requests.filter(url=>url===base+'/api/me/matriculas').length===th41BeforeKeyboard;attempt++)await delay(25);
+  await until(`!document.querySelector('#refresh-minhas-matriculas').disabled`);
+  assert.equal(requests.filter(url=>url===base+'/api/me/matriculas').length,th41BeforeKeyboard+1);
+  await evaluate(`location.hash='#matriculas'`);
+  await until(`location.hash==='#minhas-matriculas' && !document.querySelector('#minhas-matriculas').hidden`);
+  await evaluate(`(() => {
+    const original=window.fetch;
+    window.th41OriginalFetch=original;window.th41HoldRead=true;
+    window.fetch=async function(input,options){const result=await original.apply(this,arguments);
+      if(String(input)==='/api/me/matriculas'&&window.th41HoldRead){window.th41HoldRead=false;
+        await new Promise(resolve=>{window.th41ReleaseRead=resolve;});}return result;};
+  })()`);
+  await click('#refresh-minhas-matriculas');
+  await until(`document.querySelector('#minhas-matriculas-panel').getAttribute('aria-busy')==='true' && !!window.th41ReleaseRead`);
+  await click('#logout-button');await loginReady();
+  await fillLogin('1','th41-empty@example.test');await click('#login-submit');
+  await until(`location.hash==='#minhas-matriculas' && !document.querySelector('#refresh-minhas-matriculas')?.disabled`);
+  assert.equal(await evaluate(`window.th41ReleaseRead===undefined`),true,'Logout discarded the previous page and its pending read');
+  assert.match(await evaluate(`document.querySelector('#minhas-matriculas-state').textContent`),/Você ainda não possui matrículas/);
+  assert.equal(await evaluate(`document.querySelector('#minhas-matriculas-list').children.length`),0);
+  assert.equal(await evaluate(`document.querySelector('#minhas-matriculas-error').hidden`),true);
+  await screenshot('minhas-matriculas-empty-375');
+  await click('#logout-button');await loginReady();
+  await fillLogin('1','th41-a@example.test');await click('#login-submit');
+  await until(`document.querySelectorAll('#minhas-matriculas-list > li').length===3 && !document.querySelector('#refresh-minhas-matriculas').disabled`);
+  const th41StudentRequests=requests.slice(th41BeforeStudent).filter(url=>url.startsWith(base+'/api/')).map(url=>url.slice(base.length));
+  assert(th41StudentRequests.every(url=>['/api/auth/login','/api/auth/logout','/api/auth/me','/api/me/matriculas'].includes(url)),JSON.stringify(th41StudentRequests));
+  await click('#logout-button');await loginReady();
+  await fillLogin();await click('#login-submit');await dashboardReady();
+  assert.equal(await evaluate(`document.querySelector('[data-page="minhas-matriculas"]').hidden`),true);
+  assert.equal(await evaluate(`document.querySelector('[data-page="matriculas"]').hidden`),false);
+  console.log('TH-41 Chrome passed: real ALUNO login/role navigation, only self GETs, own-only multiple ATIVA/history, snapshot/int64/UTC, safe DOM, keyboard refresh, logout during pending read/relogin isolation, empty, admin return and 1440/1024/768/375px cards.');
   assert.equal(requests.some((url) => /^https?:/.test(url) && !url.startsWith(base + '/')), false, 'External request');
   assert.deepEqual(errors, [], 'Browser runtime exceptions');
   assert.deepEqual(interceptionErrors, [], 'Interception failures');

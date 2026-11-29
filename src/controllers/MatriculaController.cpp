@@ -177,6 +177,14 @@ void MatriculaController::listar(const drogon::HttpRequestPtr &req, HttpCallback
     service().listarPorAcademia(security::AuthorizationGuard::context(req), listResponse(callback), onError(callback));
 }
 
+void MatriculaController::listarProprias(const drogon::HttpRequestPtr &req, HttpCallback &&callback)
+{
+    callback = noStore(std::move(callback));
+    if (!security::AuthorizationGuard::require(req, security::Operation::MatriculasSelfRead, callback)) return;
+    if (!readContract(req, callback)) return;
+    service().listarProprias(security::AuthorizationGuard::context(req), listResponse(callback), onError(callback));
+}
+
 void MatriculaController::buscarPorId(const drogon::HttpRequestPtr &req, HttpCallback &&callback,
     const std::string &textId)
 {

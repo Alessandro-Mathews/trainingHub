@@ -182,7 +182,7 @@ function pageFixture() {
   return document.getElementById.bind(document);
 }
 const tick = () => new Promise((resolve) => setImmediate(resolve));
-const identity = { userId: 1, academiaId: 1, perfilId: 17 };
+const identity = { userId: 1, academiaId: 1, perfilId: 17, role: 'ADMIN' };
 const response = (status, data = identity) => new Response(JSON.stringify(data), { status });
 const apiURL = 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
 let pageSequence = 0;
@@ -199,6 +199,8 @@ async function pageModule(name, replaceAcademias = false) {
     text = text.replace("'./planos.js'", JSON.stringify(planosStub));
     const matriculasStub = 'data:text/javascript,export function initMatriculas(){};export function visitMatriculas(){};export function leaveMatriculas(){};export function resetMatriculas(){}';
     text = text.replace("'./matriculas.js'", JSON.stringify(matriculasStub));
+    const selfStub = 'data:text/javascript,export function initMinhasMatriculas(){};export function visitMinhasMatriculas(){};export function leaveMinhasMatriculas(){};export function resetMinhasMatriculas(){}';
+    text = text.replace("'./minhas-matriculas.js'", JSON.stringify(selfStub));
   }
   return import('data:text/javascript;base64,' + Buffer.from(text).toString('base64') + '#' + pageSequence++);
 }
@@ -412,6 +414,7 @@ def run(browser):
                     ("/js/instrutores.js", "application/javascript"),
                     ("/js/planos.js", "application/javascript"),
                     ("/js/matriculas.js", "application/javascript"),
+                    ("/js/minhas-matriculas.js", "application/javascript"),
                     ("/vendor/bootstrap/bootstrap.min.css", "text/css"),
                     ("/vendor/bootstrap/bootstrap.bundle.min.js", "application/javascript"),
                     ("/images/traininghub-logo.png", "image/png"),
@@ -450,7 +453,7 @@ def run(browser):
                     payload = body.encode() if body else {"academia_id": code, "email": "interface@example.test", "senha": "TH24-test-password"}
                     context = auth_request(admin, "/api/auth/login", payload)
                     assert context["academiaId"] == code
-                    assert json.loads(get("/api/auth/me", admin)[1]) == context
+                    assert json.loads(get("/api/auth/me", admin)[1]) == context | {"role": "ADMIN"}
                     cookie = next(cookie for cookie in jar if cookie.name == "JSESSIONID")
                     assert cookie.has_nonstandard_attr("HttpOnly")
                     auth_request(admin, "/api/auth/logout")

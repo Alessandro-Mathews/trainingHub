@@ -1,24 +1,31 @@
-import { getJson, getAuthContext, logout } from './api.js';
+import { ApiError, getJson, getAuthContext, logout } from './api.js';
 import { loadAcademias } from './academias.js';
 import { initAlunos, visitAlunos } from './alunos.js';
 import { initInstrutores, visitInstrutores } from './instrutores.js';
 import { initPlanos, visitPlanos, leavePlanos } from './planos.js';
 import { initMatriculas, visitMatriculas, leaveMatriculas, resetMatriculas } from './matriculas.js';
+import { initMinhasMatriculas, visitMinhasMatriculas, leaveMinhasMatriculas, resetMinhasMatriculas } from './minhas-matriculas.js';
 
-const pages = ['dashboard', 'academias', 'alunos', 'instrutores', 'planos', 'matriculas'];
+const administrativePages = ['dashboard', 'academias', 'alunos', 'instrutores', 'planos', 'matriculas'];
+const pages = [...administrativePages, 'minhas-matriculas'];
 let authContext = null;
 
 function navigate(moveFocus = true) {
   const requested = location.hash.slice(1);
-  const page = pages.includes(requested) ? requested : 'dashboard';
+  const student = authContext?.role === 'ALUNO';
+  const available = student ? ['minhas-matriculas'] : administrativePages;
+  const page = available.includes(requested) ? requested : student ? 'minhas-matriculas' : 'dashboard';
   for (const name of pages) document.getElementById(name).hidden = name !== page;
   for (const link of document.querySelectorAll('[data-page]')) {
+    link.hidden = student ? link.dataset.page !== 'minhas-matriculas' : link.dataset.page === 'minhas-matriculas';
     const active = link.dataset.page === page;
     link.classList.toggle('active', active);
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  const title = { dashboard: 'Dashboard', academias: 'Academias', alunos: 'Alunos', instrutores: 'Instrutores', planos: 'Planos', matriculas: 'Matrículas' }[page];
+  for (const item of document.querySelectorAll('.modules-label, .nav-item.unavailable')) item.hidden = student;
+  for (const label of document.querySelectorAll('.admin-context')) label.textContent = student ? 'Área do aluno' : 'Painel administrativo';
+  const title = { dashboard: 'Dashboard', academias: 'Academias', alunos: 'Alunos', instrutores: 'Instrutores', planos: 'Planos', matriculas: 'Matrículas', 'minhas-matriculas': 'Minhas matrículas' }[page];
   document.getElementById('page-context').textContent = title;
   document.title = `${title} | TrainingHub`;
   const sidebar = document.getElementById('sidebar');
@@ -28,9 +35,13 @@ function navigate(moveFocus = true) {
     if (moveFocus) sidebar.addEventListener('hidden.bs.offcanvas', focusContent, { once: true });
     drawer.hide();
   } else if (moveFocus) focusContent();
-  if (page === 'alunos' && authContext) visitAlunos();
-  if (page === 'instrutores' && authContext) visitInstrutores();
-  if (authContext) {
+  if (authContext && student) {
+    visitMinhasMatriculas();
+    if (requested !== page) location.replace('#minhas-matriculas');
+  } else if (authContext) {
+    leaveMinhasMatriculas();
+    if (page === 'alunos') visitAlunos();
+    if (page === 'instrutores') visitInstrutores();
     if (page === 'planos') visitPlanos();
     else leavePlanos();
     if (page === 'matriculas') visitMatriculas();
@@ -81,6 +92,9 @@ let loggingOut = false;
 async function checkSession() {
   if (checkingSession || loggingOut) return;
   checkingSession = true;
+  authContext = null;
+  resetMinhasMatriculas();
+  resetMatriculas();
   authenticatedApp.hidden = true;
   sessionState.hidden = false;
   sessionState.setAttribute('aria-busy', 'true');
@@ -89,20 +103,24 @@ async function checkSession() {
   retrySession.hidden = true;
   sessionLogout.hidden = true;
   try {
-    authContext = await getAuthContext();
-    initAlunos(authContext);
-    initInstrutores(authContext);
-    initPlanos(authContext);
-    initMatriculas(authContext);
+    const identity = await getAuthContext();
+    if (!['ADMIN', 'GESTOR', 'INSTRUTOR', 'ALUNO'].includes(identity.role)) throw new ApiError(502);
+    authContext = identity;
+    initMinhasMatriculas(authContext);
+    if (authContext.role !== 'ALUNO') {
+      initAlunos(authContext);
+      initInstrutores(authContext);
+      initPlanos(authContext);
+      initMatriculas(authContext);
+    }
     sessionState.hidden = true;
     authenticatedApp.hidden = false;
-    if (location.hash === '#alunos') visitAlunos();
-    if (location.hash === '#instrutores') visitInstrutores();
-    if (location.hash === '#planos') visitPlanos();
-    if (location.hash === '#matriculas') visitMatriculas();
-    loadAcademias();
-    loadHealth('/api/health', 'system-status', (data) => data?.status === 'ok' && data.application === 'TrainingHub', 'Operacional');
-    loadHealth('/api/health/database', 'database-status', (data) => data?.status === 'ok' && data.database === 'connected', 'Conectado');
+    navigate(authContext.role === 'ALUNO');
+    if (authContext.role !== 'ALUNO') {
+      loadAcademias();
+      loadHealth('/api/health', 'system-status', (data) => data?.status === 'ok' && data.application === 'TrainingHub', 'Operacional');
+      loadHealth('/api/health/database', 'database-status', (data) => data?.status === 'ok' && data.database === 'connected', 'Conectado');
+    }
   } catch (error) {
     if (error.status === 401) {
       location.replace('/login.html');
@@ -122,6 +140,8 @@ async function checkSession() {
 async function endSession() {
   if (loggingOut || checkingSession) return;
   loggingOut = true;
+  authContext = null;
+  resetMinhasMatriculas();
   resetMatriculas();
   logoutButton.disabled = sessionLogout.disabled = true;
   authenticatedApp.hidden = true;
@@ -150,7 +170,7 @@ async function endSession() {
 retrySession.addEventListener('click', checkSession);
 logoutButton.addEventListener('click', endSession);
 sessionLogout.addEventListener('click', endSession);
-window.addEventListener('pagehide', () => { authenticatedApp.hidden = true; resetMatriculas(); });
+window.addEventListener('pagehide', () => { authenticatedApp.hidden = true; authContext = null; resetMatriculas(); resetMinhasMatriculas(); });
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) location.reload();
 });

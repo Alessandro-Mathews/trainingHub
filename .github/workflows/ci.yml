@@ -100,6 +100,7 @@ jobs:
           python tests/aluno_instrutor_interface.py
           python tests/planos_interface.py
           python tests/matriculas_interface.py
+          python tests/minhas_matriculas_interface.py
           python tests/usuario_integration.py
           python tests/perfil_integration.py
           python tests/auth_integration.py
@@ -110,3 +111,4 @@ jobs:
           python tests/alunos_instrutores_authorization_integration.py
           python tests/plano_integration.py
           python tests/matricula_integration.py
+          python tests/minhas_matriculas_integration.py

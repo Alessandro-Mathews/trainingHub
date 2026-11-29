@@ -146,7 +146,7 @@ def run():
                 assert old_id != session_id()
                 cookie = headers.get("Set-Cookie", "")
                 assert "HttpOnly" in cookie and "SameSite=Strict" in cookie
-                assert request("GET", "/api/auth/me")[0] == context
+                assert request("GET", "/api/auth/me")[0] == context | {"role": "ALUNO"}
                 request("GET", "/api/academias", expected=403)
                 anonymous = urllib.request.build_opener()
                 request("GET", "/api/auth/me", expected=401, opener=anonymous)
@@ -156,7 +156,7 @@ def run():
                                      credentials | {"academia_id": 2})
                 assert context == {"userId": 2**40 + 1, "academiaId": 2, "perfilId": 1}
                 assert old_id != session_id()
-                assert request("GET", "/api/auth/me")[0] == context
+                assert request("GET", "/api/auth/me")[0] == context | {"role": "ALUNO"}
                 old_id = session_id()
                 request("POST", "/api/auth/logout")
                 assert old_id != session_id()
@@ -164,6 +164,33 @@ def run():
                 request("GET", "/api/academias", expected=401)
                 request("POST", "/api/auth/logout")
                 request("GET", "/api/auth/me", expected=401)
+
+                # Role metadata comes from the current canonical name, never a fixed ID.
+                role_context, _ = request("POST", "/api/auth/login", credentials)
+                assert role_context == {"userId": 2**40, "academiaId": 1, "perfilId": 1}
+                for name, role in (("Administrador", "ADMIN"), ("Gestor", "GESTOR"),
+                                   ("Instrutor", "INSTRUTOR"), ("Aluno", "ALUNO")):
+                    with closing(sqlite3.connect(database)) as db:
+                        db.execute("UPDATE perfil SET nome=? WHERE id=1", (name,))
+                        db.commit()
+                    assert request("GET", "/api/auth/me")[0] == role_context | {"role": role}
+                with closing(sqlite3.connect(database)) as db:
+                    db.execute("UPDATE perfil SET nome='aluno' WHERE id=1")
+                    db.commit()
+                request("GET", "/api/auth/me", expected=403)
+                with closing(sqlite3.connect(database)) as db:
+                    db.execute("UPDATE perfil SET nome='Aluno' WHERE id=1")
+                    db.execute("UPDATE perfil SET id=? WHERE id=1", (2**40 + 17,))
+                    db.execute("UPDATE usuario SET perfil_id=? WHERE perfil_id=1", (2**40 + 17,))
+                    db.commit()
+                request("GET", "/api/auth/me", expected=401)
+                changed_context, _ = request("POST", "/api/auth/login", credentials)
+                assert changed_context == {"userId": 2**40, "academiaId": 1, "perfilId": 2**40 + 17}
+                assert request("GET", "/api/auth/me")[0] == changed_context | {"role": "ALUNO"}
+                with closing(sqlite3.connect(database)) as db:
+                    db.execute("UPDATE perfil SET id=1 WHERE id=?", (2**40 + 17,))
+                    db.execute("UPDATE usuario SET perfil_id=1 WHERE perfil_id=?", (2**40 + 17,))
+                    db.commit()
 
                 # Mutations happen only in this isolated fixture database. Revalidate
                 # existing sessions, and reject a new login while a parent is invalid.

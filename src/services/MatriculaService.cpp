@@ -125,6 +125,18 @@ void MatriculaService::buscarPorId(const security::ValidatedAuthContext &actor, 
         }, databaseError(errorCallback));
 }
 
+void MatriculaService::listarProprias(const security::ValidatedAuthContext &actor,
+    ListCallback callback, ErrorCallback errorCallback) const
+{
+    if (!authorize(actor, security::Operation::MatriculasSelfRead, errorCallback)) return;
+    repository_.listarPorUsuario(actor.identity.academiaId, actor.identity.userId,
+        [callback, errorCallback](const std::optional<std::vector<repositories::MatriculaTemporal>> &values)
+        {
+            if (values) classificarLista(callback)(*values);
+            else errorCallback(MatriculaError::AlunoNotFound);
+        }, databaseError(errorCallback));
+}
+
 void MatriculaService::listarPorAluno(const security::ValidatedAuthContext &actor, std::int64_t alunoId,
     ListCallback callback, ErrorCallback errorCallback) const
 {

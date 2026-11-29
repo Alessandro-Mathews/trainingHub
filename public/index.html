@@ -36,6 +36,7 @@
         <p class="nav-label">PRINCIPAL</p>
         <a class="nav-item active" href="#dashboard" data-page="dashboard" aria-current="page"><span class="nav-symbol" aria-hidden="true">▦</span> Dashboard</a>
         <a class="nav-item" href="#academias" data-page="academias"><span class="nav-symbol" aria-hidden="true">▤</span> Academias</a>
+        <a class="nav-item" href="#minhas-matriculas" data-page="minhas-matriculas" hidden><span class="nav-symbol" aria-hidden="true">▤</span> Minhas matrículas</a>
         <p class="nav-label modules-label">ADMINISTRAÇÃO</p>
         <a class="nav-item" href="#alunos" data-page="alunos"><span class="nav-symbol" aria-hidden="true">♙</span> Alunos</a>
         <a class="nav-item" href="#instrutores" data-page="instrutores"><span class="nav-symbol" aria-hidden="true">♙</span> Instrutores</a>
@@ -156,6 +157,20 @@
             <table class="table matriculas-table align-middle mb-0"><caption class="visually-hidden">Matrículas: aluno, plano contratado, valor, duração, início e fim em UTC, situação e ações.</caption><thead><tr><th scope="col">Aluno</th><th scope="col">Plano contratado</th><th scope="col">Valor</th><th scope="col">Duração</th><th scope="col">Início (UTC)</th><th scope="col">Fim (UTC)</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead><tbody id="matriculas-rows"></tbody></table>
           </div>
           <div class="panel-footer">Snapshot contratado preservado · Datas e horários em UTC · Situação observada no servidor</div>
+        </div>
+      </section>
+      <section id="minhas-matriculas" aria-labelledby="minhas-matriculas-title" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">ÁREA DO ALUNO</p><h1 id="minhas-matriculas-title">Minhas matrículas</h1><p class="page-description">Consulte todos os seus planos contratados, suas vigências e o histórico das suas matrículas.</p></div>
+          <button class="btn btn-outline-secondary" id="refresh-minhas-matriculas" type="button">Atualizar</button>
+        </div>
+        <div class="panel" id="minhas-matriculas-panel" aria-busy="false">
+          <div class="panel-heading"><h2>Seu histórico de matrículas</h2><span class="neutral-badge" id="minhas-matriculas-count">Não consultado</span></div>
+          <p id="minhas-matriculas-feedback" class="px-3 pt-3" role="status" aria-live="polite" tabindex="-1"></p>
+          <div id="minhas-matriculas-state" class="list-state" role="status" aria-live="polite"><p>Suas matrículas serão consultadas ao abrir esta área.</p></div>
+          <div id="minhas-matriculas-error" class="list-state" role="alert" hidden><h3 id="minhas-matriculas-error-title">Não foi possível carregar suas matrículas.</h3><p id="minhas-matriculas-error-message"></p><button class="btn btn-primary" id="retry-minhas-matriculas" type="button">Tentar novamente</button></div>
+          <ul id="minhas-matriculas-list" class="minhas-matriculas-grid" aria-label="Histórico das minhas matrículas" hidden></ul>
+          <div class="panel-footer">Dados contratados preservados · Datas e horários em UTC · Situação informada pelo servidor</div>
         </div>
       </section>
       <footer class="content-footer"><span>TrainingHub</span><span>Sua evolução em um só lugar</span></footer>

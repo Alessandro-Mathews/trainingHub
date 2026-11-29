@@ -46,6 +46,8 @@ public:
     void cancelar(std::int64_t academiaId, std::int64_t id, FindCallback callback, ErrorCallback errorCallback) const;
     void listarPorAluno(std::int64_t academiaId, std::int64_t alunoId,
         AlunoListCallback callback, ErrorCallback errorCallback) const;
+    void listarPorUsuario(std::int64_t academiaId, std::int64_t usuarioId,
+        AlunoListCallback callback, ErrorCallback errorCallback) const;
 
 private:
     drogon::orm::DbClientPtr db_;
