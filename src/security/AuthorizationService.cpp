@@ -42,6 +42,8 @@ bool AuthorizationService::allows(Role role, Operation operation)
     case Operation::ContextRead:
         return role == Role::ADMIN || role == Role::GESTOR
             || role == Role::INSTRUTOR || role == Role::ALUNO;
+    case Operation::ExerciciosRead:
+        return role == Role::ADMIN || role == Role::GESTOR || role == Role::INSTRUTOR;
     case Operation::AcademiasRead:
     case Operation::PerfisManage:
         return role == Role::ADMIN;
@@ -60,6 +62,7 @@ bool AuthorizationService::allows(Role role, Operation operation)
     case Operation::PlanosManage:
     case Operation::MatriculasRead:
     case Operation::MatriculasManage:
+    case Operation::ExerciciosManage:
         return role == Role::ADMIN || role == Role::GESTOR;
     }
     return false;
