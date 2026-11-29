@@ -666,6 +666,7 @@ for(const status of [200,401,403]) {
     .replace("'./instrutores.js'",JSON.stringify(instrutorURL))
     .replace("'./alunos.js'",JSON.stringify('data:text/javascript,export function initAlunos(){};export function visitAlunos(){}'))
     .replace("'./planos.js'",JSON.stringify('data:text/javascript,export function initPlanos(){};export function visitPlanos(){};export function leavePlanos(){}'))
+    .replace("'./matriculas.js'",JSON.stringify('data:text/javascript,export function initMatriculas(){};export function visitMatriculas(){};export function leaveMatriculas(){};export function resetMatriculas(){}'))
     .replace("'./academias.js'",JSON.stringify('data:text/javascript,export function loadAcademias(){}'));
   await import('data:text/javascript;base64,'+Buffer.from(appSource+'\n// '+sequence++).toString('base64'));
   assert.deepEqual(order,['/api/auth/me']);releaseAuth();

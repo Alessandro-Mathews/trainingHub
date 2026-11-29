@@ -40,6 +40,7 @@
         <a class="nav-item" href="#alunos" data-page="alunos"><span class="nav-symbol" aria-hidden="true">♙</span> Alunos</a>
         <a class="nav-item" href="#instrutores" data-page="instrutores"><span class="nav-symbol" aria-hidden="true">♙</span> Instrutores</a>
         <a class="nav-item" href="#planos" data-page="planos"><span class="nav-symbol" aria-hidden="true">▤</span> Planos</a>
+        <a class="nav-item" href="#matriculas" data-page="matriculas"><span class="nav-symbol" aria-hidden="true">▤</span> Matrículas</a>
         <span class="nav-item unavailable" aria-disabled="true"><span class="nav-symbol" aria-hidden="true">♙</span> Usuários <small>Em breve</small></span>
         <span class="nav-item unavailable" aria-disabled="true"><span class="nav-symbol" aria-hidden="true">◇</span> Perfis <small>Em breve</small></span>
       </nav>
@@ -134,6 +135,27 @@
             <table class="table planos-table align-middle mb-0"><caption class="visually-hidden">Planos: nome, descrição, valor em reais, duração em dias, status e ações.</caption><thead><tr><th scope="col">Nome</th><th scope="col">Descrição</th><th scope="col">Valor</th><th scope="col">Duração</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead><tbody id="planos-rows"></tbody></table>
           </div>
           <div class="panel-footer">Valores em reais · Duração em dias</div>
+        </div>
+      </section>
+      <section id="matriculas" aria-labelledby="matriculas-title" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">GESTÃO</p><h1 id="matriculas-title">Matrículas</h1><p class="page-description">Consulte o histórico e gerencie as matrículas dos alunos.</p></div>
+          <div class="d-flex flex-wrap gap-2"><button class="btn btn-outline-secondary" id="refresh-matriculas" type="button">Atualizar</button><button class="btn btn-primary" id="create-matricula" type="button" disabled>Nova matrícula</button></div>
+        </div>
+        <p id="matriculas-feedback" role="status" aria-live="polite" tabindex="-1"></p>
+        <p id="matriculas-auxiliary-warning" role="status" aria-live="polite" tabindex="-1" hidden></p>
+        <div id="matriculas-uncertain" class="alert alert-warning" hidden>
+          <p id="matriculas-uncertain-message" role="status" aria-live="polite" tabindex="-1"></p>
+          <div class="d-flex flex-wrap gap-2"><button class="btn btn-outline-secondary" id="matriculas-reconcile" type="button">Verificar dados</button><button class="btn btn-outline-secondary" id="matriculas-resume" type="button" hidden>Encerrar tentativa e permitir nova operação</button></div>
+        </div>
+        <div class="panel" id="matriculas-panel" aria-busy="false">
+          <div class="panel-heading"><h2>Matrículas dos alunos</h2><span class="neutral-badge" id="matriculas-count">Não consultado</span></div>
+          <div id="matriculas-state" class="list-state" role="status" aria-live="polite"><p>Acesse esta seção para consultar as matrículas.</p></div>
+          <div id="matriculas-error" class="list-state" role="alert" hidden><h3 id="matriculas-error-title">Não foi possível carregar as matrículas.</h3><p id="matriculas-error-message"></p><button class="btn btn-primary" id="retry-matriculas" type="button">Tentar novamente</button></div>
+          <div id="matriculas-table-container" class="table-responsive" role="region" aria-label="Lista de matrículas" tabindex="0" hidden>
+            <table class="table matriculas-table align-middle mb-0"><caption class="visually-hidden">Matrículas: aluno, plano contratado, valor, duração, início e fim em UTC, situação e ações.</caption><thead><tr><th scope="col">Aluno</th><th scope="col">Plano contratado</th><th scope="col">Valor</th><th scope="col">Duração</th><th scope="col">Início (UTC)</th><th scope="col">Fim (UTC)</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead><tbody id="matriculas-rows"></tbody></table>
+          </div>
+          <div class="panel-footer">Snapshot contratado preservado · Datas e horários em UTC · Situação observada no servidor</div>
         </div>
       </section>
       <footer class="content-footer"><span>TrainingHub</span><span>Sua evolução em um só lugar</span></footer>
@@ -266,6 +288,32 @@
       <div class="modal-header"><h2 class="modal-title fs-5" id="plano-status-title">Confirmar status do plano</h2><button class="btn-close" type="button" data-bs-dismiss="modal" data-dismiss="true" aria-label="Fechar confirmação de status"></button></div>
       <div class="modal-body"><p id="plano-status-question"></p><p id="plano-status-explanation"></p><p id="plano-status-feedback" role="status" aria-live="polite" tabindex="-1"></p></div>
       <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal" data-dismiss="true">Cancelar</button><button class="btn btn-primary" id="plano-status-submit" type="button">Confirmar</button></div>
+    </div></div>
+  </div>
+  <div class="modal fade" id="matricula-create-modal" tabindex="-1" aria-labelledby="matricula-create-title" aria-describedby="matricula-create-help" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title fs-5" id="matricula-create-title">Nova matrícula</h2><button class="btn-close" type="button" data-bs-dismiss="modal" data-dismiss="true" aria-label="Fechar nova matrícula"></button></div>
+      <div class="modal-body"><form id="matricula-create-form" novalidate aria-busy="false">
+        <div class="mb-3"><label class="form-label" for="matricula-create-aluno">Aluno</label><select class="form-select" id="matricula-create-aluno" name="aluno_id" required disabled aria-describedby="matricula-create-help matricula-create-feedback"><option value="">Selecione um aluno</option></select></div>
+        <div class="mb-3"><label class="form-label" for="matricula-create-plano">Plano</label><select class="form-select" id="matricula-create-plano" name="plano_id" required disabled aria-describedby="matricula-create-help matricula-create-feedback"><option value="">Selecione um plano</option></select></div>
+        <p class="form-text" id="matricula-create-help">Consulte os alunos elegíveis e os planos ativos antes de confirmar. O servidor determina a vigência e os dados contratados.</p>
+        <p id="matricula-create-feedback" role="status" aria-live="polite" tabindex="-1"></p>
+        <button class="btn btn-primary" id="matricula-create-submit" type="submit" disabled>Criar matrícula</button>
+      </form></div>
+      <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal" data-dismiss="true">Voltar</button></div>
+    </div></div>
+  </div>
+  <div class="modal fade" id="matricula-cancel-modal" tabindex="-1" aria-labelledby="matricula-cancel-title" aria-describedby="matricula-cancel-explanation" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title fs-5" id="matricula-cancel-title">Confirmar cancelamento</h2><button class="btn-close" type="button" data-bs-dismiss="modal" data-dismiss="true" aria-label="Fechar confirmação de cancelamento"></button></div>
+      <div class="modal-body">
+        <p>Aluno: <span id="matricula-cancel-aluno"></span></p>
+        <p>Plano contratado: <span id="matricula-cancel-plano"></span></p>
+        <p>Situação observada: <span id="matricula-cancel-situacao"></span></p>
+        <p id="matricula-cancel-explanation">O cancelamento é definitivo. Esta matrícula não poderá ser reativada; seu histórico e os dados contratados serão preservados.</p>
+        <p id="matricula-cancel-feedback" role="status" aria-live="polite" tabindex="-1"></p>
+      </div>
+      <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal" data-dismiss="true">Voltar</button><button class="btn btn-danger" id="matricula-cancel-submit" type="button" disabled>Cancelar matrícula</button></div>
     </div></div>
   </div>
 </body>

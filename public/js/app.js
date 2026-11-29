@@ -3,8 +3,9 @@ import { loadAcademias } from './academias.js';
 import { initAlunos, visitAlunos } from './alunos.js';
 import { initInstrutores, visitInstrutores } from './instrutores.js';
 import { initPlanos, visitPlanos, leavePlanos } from './planos.js';
+import { initMatriculas, visitMatriculas, leaveMatriculas, resetMatriculas } from './matriculas.js';
 
-const pages = ['dashboard', 'academias', 'alunos', 'instrutores', 'planos'];
+const pages = ['dashboard', 'academias', 'alunos', 'instrutores', 'planos', 'matriculas'];
 let authContext = null;
 
 function navigate(moveFocus = true) {
@@ -17,7 +18,7 @@ function navigate(moveFocus = true) {
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  const title = { dashboard: 'Dashboard', academias: 'Academias', alunos: 'Alunos', instrutores: 'Instrutores', planos: 'Planos' }[page];
+  const title = { dashboard: 'Dashboard', academias: 'Academias', alunos: 'Alunos', instrutores: 'Instrutores', planos: 'Planos', matriculas: 'Matrículas' }[page];
   document.getElementById('page-context').textContent = title;
   document.title = `${title} | TrainingHub`;
   const sidebar = document.getElementById('sidebar');
@@ -32,6 +33,8 @@ function navigate(moveFocus = true) {
   if (authContext) {
     if (page === 'planos') visitPlanos();
     else leavePlanos();
+    if (page === 'matriculas') visitMatriculas();
+    else leaveMatriculas();
   }
 }
 
@@ -90,11 +93,13 @@ async function checkSession() {
     initAlunos(authContext);
     initInstrutores(authContext);
     initPlanos(authContext);
+    initMatriculas(authContext);
     sessionState.hidden = true;
     authenticatedApp.hidden = false;
     if (location.hash === '#alunos') visitAlunos();
     if (location.hash === '#instrutores') visitInstrutores();
     if (location.hash === '#planos') visitPlanos();
+    if (location.hash === '#matriculas') visitMatriculas();
     loadAcademias();
     loadHealth('/api/health', 'system-status', (data) => data?.status === 'ok' && data.application === 'TrainingHub', 'Operacional');
     loadHealth('/api/health/database', 'database-status', (data) => data?.status === 'ok' && data.database === 'connected', 'Conectado');
@@ -117,6 +122,7 @@ async function checkSession() {
 async function endSession() {
   if (loggingOut || checkingSession) return;
   loggingOut = true;
+  resetMatriculas();
   logoutButton.disabled = sessionLogout.disabled = true;
   authenticatedApp.hidden = true;
   sessionState.hidden = false;
@@ -144,7 +150,7 @@ async function endSession() {
 retrySession.addEventListener('click', checkSession);
 logoutButton.addEventListener('click', endSession);
 sessionLogout.addEventListener('click', endSession);
-window.addEventListener('pagehide', () => { authenticatedApp.hidden = true; });
+window.addEventListener('pagehide', () => { authenticatedApp.hidden = true; resetMatriculas(); });
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) location.reload();
 });

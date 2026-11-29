@@ -424,6 +424,7 @@ for(const status of [200,401,403]){
     return response(url==='/api/planos'?'[]':'{}');};
   let app=(await readFile('public/js/app.js','utf8')).replace("'./api.js'",JSON.stringify(apiURL))
     .replace("'./planos.js'",JSON.stringify(moduleURL()))
+    .replace("'./matriculas.js'",JSON.stringify('data:text/javascript,export function initMatriculas(){};export function visitMatriculas(){};export function leaveMatriculas(){};export function resetMatriculas(){}'))
     .replace("'./alunos.js'",JSON.stringify('data:text/javascript,export function initAlunos(){};export function visitAlunos(){}'))
     .replace("'./instrutores.js'",JSON.stringify('data:text/javascript,export function initInstrutores(){};export function visitInstrutores(){}'))
     .replace("'./academias.js'",JSON.stringify('data:text/javascript,export function loadAcademias(){}'));

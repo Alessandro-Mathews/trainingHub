@@ -8,7 +8,7 @@ export class ApiError extends Error {
 }
 
 const idKeys = new Set(['id', 'academia_id', 'perfil_id', 'usuario_id', 'instrutor_id',
-  'aluno_id', 'userId', 'academiaId', 'perfilId']);
+  'aluno_id', 'plano_id', 'userId', 'academiaId', 'perfilId']);
 
 export function parseId(value) {
   if (typeof value !== 'string' || !/^[1-9][0-9]*$/.test(value)) return null;
@@ -24,7 +24,8 @@ export function parseCentavos(value) {
 
 export function parseDuracao(value) { return parseId(value); }
 
-const exactFields = new Map([['valor_centavos', parseCentavos], ['duracao_dias', parseDuracao]]);
+const exactFields = new Map([['valor_centavos', parseCentavos], ['duracao_dias', parseDuracao],
+  ['valor_contratado_centavos', parseCentavos], ['duracao_contratada_dias', parseDuracao]]);
 
 // Parse ID number tokens before Number can round them. Other primitives retain
 // JSON.parse semantics. This is a grammar parser, not a text replacement pass.
@@ -147,6 +148,10 @@ export function postJson(path, dto) {
 
 export function putJson(path, dto) {
   return requestJson(path, 'PUT', serializeBody(dto));
+}
+
+export function putWithoutBody(path) {
+  return requestJson(path, 'PUT');
 }
 
 export function parseAcademiaCode(value) {
