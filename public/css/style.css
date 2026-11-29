@@ -111,6 +111,15 @@ h2 { font-size: 1rem; font-weight: 600; line-height: 1.5; margin-bottom: 12px; }
 [id^="matricula-"][id$="modal"] .form-select { min-height: 44px; max-width: 100%; }
 #matriculas-uncertain, #matriculas-feedback, #matriculas-auxiliary-warning,
 [id^="matricula-"][id$="modal"] .modal-body { overflow-wrap: anywhere; }
+.minhas-matriculas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 16px; padding: 24px; margin: 0; list-style: none; }
+.minhas-matriculas-grid > li { min-width: 0; }
+.minha-matricula-card { height: 100%; min-width: 0; padding: 20px; border: 1px solid var(--th-light); border-radius: 8px; background: var(--th-white); overflow-wrap: anywhere; }
+.minha-matricula-card h2 { font-size: 1.05rem; line-height: 1.5; margin: 0 0 12px; }
+.minha-matricula-card dl { display: grid; gap: 12px; margin: 18px 0 0; }
+.minha-matricula-card dt { color: var(--th-secondary-text); font-size: .73rem; font-weight: 600; }
+.minha-matricula-card dd { margin: 3px 0 0; font-size: .84rem; line-height: 1.6; }
+#minhas-matriculas .btn { min-height: 44px; white-space: normal; }
+#minhas-matriculas-feedback, #minhas-matriculas-error-message { overflow-wrap: anywhere; }
 .panel-footer { padding: 14px 24px; border-top: 1px solid var(--th-light); color: var(--th-secondary-text); font-size: .67rem; }
 .content-footer { display: flex; justify-content: space-between; gap: 16px; color: var(--th-secondary-text); font-size: .65rem; margin-top: 42px; padding-top: 20px; border-top: 1px solid var(--th-light); }
 .content-footer span:first-child { font-weight: 600; }
@@ -161,6 +170,8 @@ h2 { font-size: 1rem; font-weight: 600; line-height: 1.5; margin-bottom: 12px; }
   .matriculas-table tbody td { display: block; width: 100%; max-width: none; padding: 8px 0; border: 0; }
   .matriculas-mobile-label { display: block; font-size: .68rem; font-weight: 600; color: var(--th-secondary-text); margin-bottom: 4px; }
   #matriculas-uncertain .btn { white-space: normal; }
+  .minhas-matriculas-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; }
+  .minha-matricula-card { padding: 18px; }
   .content-footer { flex-direction: column; gap: 6px; }
 }
 

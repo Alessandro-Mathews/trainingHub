@@ -37,6 +37,8 @@ bool AuthorizationService::allows(Role role, Operation operation)
 {
     switch (operation)
     {
+    case Operation::MatriculasSelfRead:
+        return role == Role::ALUNO;
     case Operation::ContextRead:
         return role == Role::ADMIN || role == Role::GESTOR
             || role == Role::INSTRUTOR || role == Role::ALUNO;

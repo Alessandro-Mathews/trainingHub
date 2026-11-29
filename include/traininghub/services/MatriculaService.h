@@ -40,6 +40,8 @@ public:
         FindCallback callback, ErrorCallback errorCallback) const;
     void listarPorAcademia(const security::ValidatedAuthContext &actor, ListCallback callback,
         ErrorCallback errorCallback) const;
+    void listarProprias(const security::ValidatedAuthContext &actor, ListCallback callback,
+        ErrorCallback errorCallback) const;
     void buscarPorId(const security::ValidatedAuthContext &actor, std::int64_t id,
         FindCallback callback, ErrorCallback errorCallback) const;
     void listarPorAluno(const security::ValidatedAuthContext &actor, std::int64_t alunoId,

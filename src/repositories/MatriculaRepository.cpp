@@ -195,6 +195,40 @@ void MatriculaRepository::cancelar(std::int64_t academiaId, std::int64_t id,
         mapOne(std::move(callback), errorCallback), errorCallback, id, academiaId);
 }
 
+void MatriculaRepository::listarPorUsuario(std::int64_t academiaId, std::int64_t usuarioId,
+    AlunoListCallback callback, ErrorCallback errorCallback) const
+{
+    // Resolve the owner and its history in one database snapshot, using session identity only.
+    db_->execSqlAsync(
+        "WITH instante AS MATERIALIZED (SELECT datetime('now') AS agora_utc) "
+        "SELECT m.id,m.academia_id,m.aluno_id,m.plano_id,m.nome_plano_contratado,"
+        "m.valor_contratado_centavos,m.duracao_contratada_dias,m.data_inicio,m.data_fim,m.criado_em,"
+        "m.cancelado_em,instante.agora_utc "
+        "FROM aluno al JOIN usuario u ON u.id=al.usuario_id LEFT JOIN matricula m "
+        "ON m.aluno_id=al.id AND m.academia_id=u.academia_id AND EXISTS "
+        "(SELECT 1 FROM plano p WHERE p.id=m.plano_id AND p.academia_id=m.academia_id) "
+        "CROSS JOIN instante WHERE u.id=? AND u.academia_id=? ORDER BY m.id",
+        [callback = std::move(callback), errorCallback](const drogon::orm::Result &result)
+        {
+            std::optional<std::vector<MatriculaTemporal>> values;
+            try
+            {
+                if (!result.empty())
+                {
+                    values.emplace();
+                    for (const auto &row : result)
+                        if (!row["id"].isNull()) values->push_back(temporalFromRow(row));
+                }
+            }
+            catch (...)
+            {
+                errorCallback(drogon::orm::ConversionError("Failed to map own enrollment history"));
+                return;
+            }
+            callback(values);
+        }, errorCallback, usuarioId, academiaId);
+}
+
 void MatriculaRepository::listarPorAluno(std::int64_t academiaId, std::int64_t alunoId,
     AlunoListCallback callback, ErrorCallback errorCallback) const
 {

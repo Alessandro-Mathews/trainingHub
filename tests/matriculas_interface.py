@@ -381,13 +381,14 @@ await close('create');await open('cancel');assert(e('matricula-cancel-plano').te
 for(const status of [200,401,403]){
   fixture();location.hash='#matriculas';const order=[];let releaseAuth;
   globalThis.fetch=async(url)=>{order.push(url);if(url==='/api/auth/me')return new Promise(resolve=>{
-    releaseAuth=()=>resolve(response(status===200?api.serializeBody(actor):'{}',status));});
+    releaseAuth=()=>resolve(response(status===200?api.serializeBody({...actor,role:'ADMIN'}):'{}',status));});
     return response(url==='/api/matriculas'||url==='/api/alunos'||url.startsWith('/api/usuarios')?'[]':'{}');};
   let app=(await readFile('public/js/app.js','utf8')).replace("'./api.js'",JSON.stringify(apiURL))
     .replace("'./matriculas.js'",JSON.stringify(moduleURL()))
     .replace("'./alunos.js'",JSON.stringify('data:text/javascript,export function initAlunos(){};export function visitAlunos(){}'))
     .replace("'./instrutores.js'",JSON.stringify('data:text/javascript,export function initInstrutores(){};export function visitInstrutores(){}'))
     .replace("'./planos.js'",JSON.stringify('data:text/javascript,export function initPlanos(){};export function visitPlanos(){};export function leavePlanos(){}'))
+    .replace("'./minhas-matriculas.js'",JSON.stringify('data:text/javascript,export function initMinhasMatriculas(){};export function visitMinhasMatriculas(){};export function leaveMinhasMatriculas(){};export function resetMinhasMatriculas(){}'))
     .replace("'./academias.js'",JSON.stringify('data:text/javascript,export function loadAcademias(){}'));
   await import('data:text/javascript;base64,'+Buffer.from(app+'\n// '+sequence++).toString('base64'));
   assert.deepEqual(order,['/api/auth/me']);releaseAuth();await tick();

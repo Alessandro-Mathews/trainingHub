@@ -654,7 +654,7 @@ for(const status of [200,401,403]) {
   fixture();const order=[];let releaseAuth;
   globalThis.fetch=async(url,options)=>{
     order.push(url);
-    if(url==='/api/auth/me')return new Promise(resolve=>{releaseAuth=()=>resolve(response(status===200?'{"userId":100,"academiaId":9007199254740993,"perfilId":90}':'{}',status));});
+    if(url==='/api/auth/me')return new Promise(resolve=>{releaseAuth=()=>resolve(response(status===200?'{"userId":100,"academiaId":9007199254740993,"perfilId":90,"role":"ADMIN"}':'{}',status));});
     if(url==='/api/instrutores')return response('[]');
     if(url.startsWith('/api/usuarios'))return response('[]');
     if(url==='/api/perfis')return response(profileRaw);
@@ -667,6 +667,7 @@ for(const status of [200,401,403]) {
     .replace("'./alunos.js'",JSON.stringify('data:text/javascript,export function initAlunos(){};export function visitAlunos(){}'))
     .replace("'./planos.js'",JSON.stringify('data:text/javascript,export function initPlanos(){};export function visitPlanos(){};export function leavePlanos(){}'))
     .replace("'./matriculas.js'",JSON.stringify('data:text/javascript,export function initMatriculas(){};export function visitMatriculas(){};export function leaveMatriculas(){};export function resetMatriculas(){}'))
+    .replace("'./minhas-matriculas.js'",JSON.stringify('data:text/javascript,export function initMinhasMatriculas(){};export function visitMinhasMatriculas(){};export function leaveMinhasMatriculas(){};export function resetMinhasMatriculas(){}'))
     .replace("'./academias.js'",JSON.stringify('data:text/javascript,export function loadAcademias(){}'));
   await import('data:text/javascript;base64,'+Buffer.from(appSource+'\n// '+sequence++).toString('base64'));
   assert.deepEqual(order,['/api/auth/me']);releaseAuth();

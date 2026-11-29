@@ -8,7 +8,7 @@ namespace traininghub::security
 enum class Operation { ContextRead, AcademiasRead, PerfisRead, PerfisManage, UsuariosRead, UsuariosCreate,
                        AlunosCreate, AlunosRead, InstrutoresCreate, InstrutoresRead,
                        AlunosInstrutorRead, AlunosInstrutorManage, UsuariosUpdate, UsuariosManageStatus,
-                       PlanosRead, PlanosManage, MatriculasRead, MatriculasManage };
+                       PlanosRead, PlanosManage, MatriculasRead, MatriculasManage, MatriculasSelfRead };
 enum class AuthError { Unauthorized, Forbidden, Internal };
 
 class AuthorizationService

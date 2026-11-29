@@ -15,13 +15,13 @@ int main()
             Operation::AlunosCreate, Operation::AlunosRead, Operation::InstrutoresCreate, Operation::InstrutoresRead,
             Operation::AlunosInstrutorRead, Operation::AlunosInstrutorManage,
             Operation::UsuariosUpdate, Operation::UsuariosManageStatus, Operation::PlanosRead, Operation::PlanosManage,
-            Operation::MatriculasRead, Operation::MatriculasManage};
-        const bool access[5][18] = {
-            {false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false},
-            {true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true},
-            {true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true},
-            {true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false},
-            {true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false}
+            Operation::MatriculasRead, Operation::MatriculasManage, Operation::MatriculasSelfRead};
+        const bool access[5][19] = {
+            {false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false},
+            {true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false},
+            {true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false},
+            {true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false},
+            {true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true}
         };
         const bool assignments[5][5] = {
             {false, false, false, false, false},
