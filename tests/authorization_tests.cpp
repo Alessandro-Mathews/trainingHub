@@ -15,13 +15,14 @@ int main()
             Operation::AlunosCreate, Operation::AlunosRead, Operation::InstrutoresCreate, Operation::InstrutoresRead,
             Operation::AlunosInstrutorRead, Operation::AlunosInstrutorManage,
             Operation::UsuariosUpdate, Operation::UsuariosManageStatus, Operation::PlanosRead, Operation::PlanosManage,
-            Operation::MatriculasRead, Operation::MatriculasManage, Operation::MatriculasSelfRead};
-        const bool access[5][19] = {
-            {false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false},
-            {true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false},
-            {true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false},
-            {true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false},
-            {true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true}
+            Operation::MatriculasRead, Operation::MatriculasManage, Operation::MatriculasSelfRead,
+            Operation::ExerciciosRead, Operation::ExerciciosManage};
+        const bool access[5][21] = {
+            {false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false},
+            {true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true},
+            {true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true},
+            {true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false},
+            {true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false}
         };
         const bool assignments[5][5] = {
             {false, false, false, false, false},
