@@ -687,6 +687,143 @@ try {
   assert.match(await evaluate(`document.activeElement.getAttribute('aria-label')`),/^Editar plano/);
   await evaluate(`window.fetch = window.th39OriginalFetch`);
   console.log('TH-39 Chrome passed: navigation/title/focus, real create/edit/status, full description, XSS, exact int64, keyboard/Escape/focus return and stacked mobile at 375px.');
+  // TH-40 contracts use the same isolated database and the delivered Bootstrap modals.
+  const th40Name = '<img src=x onerror="window.th40Injected=true"> Aluno TH40';
+  const th40PlanName = '<script>window.th40Injected=true</script> Plano TH40';
+  const th40Fixtures = await evaluate(`(async () => {
+    const api = await import('/js/api.js');
+    const profile = (await api.getJson('/api/perfis')).find(value => value.nome === 'Aluno' && value.ativo === 1);
+    const account = await api.postJson('/api/usuarios', {academia_id:'1',perfil_id:profile.id,
+      nome:${JSON.stringify(th40Name)},email:'th40-browser@example.test',senha:'TH40-browser-secret'});
+    const aluno = await api.postJson('/api/alunos', {usuario_id:account.id});
+    const plano = await api.postJson('/api/planos', {nome:${JSON.stringify(th40PlanName)},descricao:null,
+      valor_centavos:'9223372036854775807',duracao_dias:'1'});
+    return {account,aluno,plano};
+  })()`);
+  assert.notEqual(th40Fixtures.aluno.id, th40Fixtures.account.id, 'Aluno.id differs from Usuario.id');
+  await viewport(1440);
+  const th40BeforeList = requests.length;
+  await click('[data-page="matriculas"]');
+  await until(`!document.querySelector('#matriculas').hidden && !document.querySelector('#create-matricula').disabled`);
+  assert.equal(await evaluate(`document.title`), 'Matrículas | TrainingHub');
+  assert.equal(await evaluate(`document.activeElement.id`), 'main-content');
+  assert.match(await evaluate(`document.querySelector('#matriculas-state').textContent`), /Nenhuma matrícula/);
+  assert.deepEqual(requests.slice(th40BeforeList).filter(url=>url.startsWith(base+'/api/')).map(url=>url.slice(base.length)).sort(),
+    ['/api/alunos','/api/matriculas','/api/usuarios?academia_id=1'].sort(), 'Collection joins, no N+1');
+  await evaluate(`(() => {
+    window.th40Writes = [];
+    window.th40OriginalFetch = window.fetch;
+    window.fetch = async function(input, options) {
+      const write = ['POST','PUT'].includes(options?.method) && String(input).startsWith('/api/matriculas');
+      if (write) window.th40Writes.push({url:String(input),method:options.method,
+        hasBody:Object.hasOwn(options,'body'),body:options.body,contentType:options.headers['Content-Type'] || null});
+      if (window.th40FailUsers && String(input).startsWith('/api/usuarios?')) return new Response('{}',{status:503});
+      const response = await window.th40OriginalFetch.apply(this, arguments);
+      if (write && window.th40HoldWrite) await new Promise(resolve => {window.th40ReleaseWrite=resolve;});
+      return response;
+    };
+  })()`);
+  const th40Select = async () => evaluate(`(() => {
+    for (const [id,value] of ${JSON.stringify([['matricula-create-aluno',th40Fixtures.aluno.id],['matricula-create-plano',th40Fixtures.plano.id]])}) {
+      const select=document.getElementById(id);select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+  })()`);
+  const th40CancelAction = '#matriculas-rows button[aria-label^="Cancelar matrícula"]';
+  async function th40CancelTransition(kind, escape) {
+    const opener = kind === 'create' ? '#create-matricula' : th40CancelAction;
+    await evaluate(`window.th40Opener=document.querySelector(${JSON.stringify(opener)})`);
+    await click(opener);
+    await until(`document.querySelector('#matricula-${kind}-modal').getAttribute('aria-busy') === 'false' && document.querySelector('#matricula-${kind}-modal').classList.contains('show')`);
+    if (kind === 'create') await th40Select();
+    await until(`!document.querySelector('#matricula-${kind}-submit').disabled`);
+    const before = await evaluate(`window.th40Writes.length`);
+    await evaluate(`(() => {
+      const modal=document.getElementById('matricula-${kind}-modal');
+      window.th40DuringHide=null;
+      modal.addEventListener('hide.bs.modal',()=>queueMicrotask(()=>{
+        const target=document.getElementById('${kind === 'create' ? 'matricula-create-form' : 'matricula-cancel-submit'}');
+        window.th40DuringHide={disabled:document.getElementById('matricula-${kind}-submit').disabled,visible:modal.style.display!=='none'};
+        target.dispatchEvent(new Event('${kind === 'create' ? 'submit' : 'click'}',{bubbles:true,cancelable:true}));
+      }),{once:true});
+    })()`);
+    if (escape) {
+      await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+      await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    } else await click(`#matricula-${kind}-modal .modal-footer [data-bs-dismiss="modal"]`);
+    await until(`!document.querySelector('.modal-backdrop') && !document.querySelector('#refresh-matriculas').disabled`);
+    assert.deepEqual(await evaluate(`window.th40DuringHide`),{disabled:true,visible:true});
+    assert.equal(await evaluate(`window.th40Writes.length`),before,`${kind} wrote after hide`);
+    assert.equal(await evaluate(`document.activeElement === window.th40Opener`),true);
+  }
+  await th40CancelTransition('create',false);
+  await th40CancelTransition('create',true);
+  await click('#create-matricula');
+  await until(`!document.querySelector('#matricula-create-aluno').disabled && document.activeElement.id === 'matricula-create-aluno'`);
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  assert.equal(await evaluate(`document.activeElement.id`),'matricula-create-plano');
+  await th40Select();
+  await evaluate(`window.th40HoldWrite=true;document.querySelector('#matricula-create-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));document.querySelector('#matricula-create-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));`);
+  await until(`!!window.th40ReleaseWrite`);
+  await evaluate(`bootstrap.Modal.getInstance(document.getElementById('matricula-create-modal')).hide()`);
+  assert.equal(await evaluate(`document.querySelector('#matricula-create-modal').classList.contains('show')`),true);
+  assert.equal(await evaluate(`window.th40Writes.length`),1);
+  assert.equal(await evaluate(`window.th40Writes[0].body`),`{"aluno_id":${th40Fixtures.aluno.id},"plano_id":${th40Fixtures.plano.id}}`);
+  await evaluate(`window.th40HoldWrite=false;window.th40ReleaseWrite();window.th40ReleaseWrite=null;`);
+  await until(`!document.querySelector('.modal-backdrop') && !document.querySelector('#refresh-matriculas').disabled`);
+  assert.match(await evaluate(`document.querySelector('#matriculas-feedback').textContent`),/Matrícula criada com sucesso/);
+  assert.equal(await evaluate(`document.querySelectorAll('#matriculas-rows tr').length`),1);
+  assert.match(await evaluate(`document.querySelector('#matriculas-rows').textContent`),/92\.233\.720\.368\.547\.758,07/);
+  assert.equal(await evaluate(`document.querySelectorAll('#matriculas-rows img, #matriculas-rows script').length`),0);
+  assert.equal(await evaluate(`window.th40Injected === undefined`),true);
+  await evaluate(`(async () => {
+    const api=await import('/js/api.js');
+    await api.putJson('/api/planos/${th40Fixtures.plano.id}',{nome:'Plano atual alterado',descricao:null,valor_centavos:'1',duracao_dias:'30'});
+    await api.putJson('/api/planos/${th40Fixtures.plano.id}/status',{ativo:false});
+    await api.putJson('/api/usuarios/${th40Fixtures.account.id}/status',{ativo:false});
+  })()`);
+  await click('#refresh-matriculas');
+  await until(`!document.querySelector('#refresh-matriculas').disabled`);
+  assert.equal(await evaluate(`document.querySelector('#matriculas-rows').textContent.includes(${JSON.stringify(th40PlanName)})`),true);
+  assert.equal(await evaluate(`document.querySelector('#matriculas-rows').textContent.includes('Plano atual alterado')`),false);
+  assert.match(await evaluate(`document.querySelector('#matriculas-rows').textContent`),/UTC/);
+  await evaluate(`window.th40FailUsers=true`);
+  await click('#refresh-matriculas');
+  await until(`!document.querySelector('#refresh-matriculas').disabled`);
+  assert.equal(await evaluate(`document.querySelector('#matriculas-auxiliary-warning').hidden`),false);
+  assert.match(await evaluate(`document.querySelector('#matriculas-rows').textContent`),/Aluno ID/);
+  assert.equal(await evaluate(`document.querySelectorAll('#matriculas-rows tr').length`),1,'Auxiliary failure preserves history');
+  await evaluate(`window.th40FailUsers=false`);
+  await click('#refresh-matriculas');
+  await until(`!document.querySelector('#refresh-matriculas').disabled`);
+  assert.equal(await evaluate(`document.querySelector('#matriculas-auxiliary-warning').hidden`),true);
+  assert.equal(await evaluate(`document.querySelector('#matriculas-rows').textContent.includes(${JSON.stringify(th40Name)})`),true);
+  for (const width of [1440,1024,768,375]) {
+    await viewport(width,1000);await delay(150);
+    assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`),true,`Matrículas overflow at ${width}`);
+    assert.equal(await evaluate(`getComputedStyle(document.querySelector('#matriculas-rows td')).display`),width<576?'block':'table-cell');
+    assert.equal(await evaluate(`document.querySelector('#matriculas-rows button').getBoundingClientRect().height >= 44`),true);
+    await screenshot(`matriculas-${width}`);
+  }
+  await th40CancelTransition('cancel',false);
+  await th40CancelTransition('cancel',true);
+  await click(th40CancelAction);
+  await until(`!document.querySelector('#matricula-cancel-submit').disabled && document.activeElement.id === 'matricula-cancel-submit'`);
+  assert.equal(await evaluate(`document.querySelector('#matricula-cancel-modal').scrollWidth <= innerWidth`),true);
+  await screenshot('matricula-cancel-375');
+  await evaluate(`window.th40HoldWrite=true;document.querySelector('#matricula-cancel-submit').click();document.querySelector('#matricula-cancel-submit').dispatchEvent(new Event('click',{bubbles:true}));`);
+  await until(`!!window.th40ReleaseWrite`);
+  await evaluate(`bootstrap.Modal.getInstance(document.getElementById('matricula-cancel-modal')).hide()`);
+  assert.equal(await evaluate(`document.querySelector('#matricula-cancel-modal').classList.contains('show')`),true);
+  assert.deepEqual(await evaluate(`window.th40Writes.map(value=>({method:value.method,hasBody:value.hasBody,contentType:value.contentType}))`),
+    [{method:'POST',hasBody:true,contentType:'application/json'},{method:'PUT',hasBody:false,contentType:null}]);
+  await evaluate(`window.th40HoldWrite=false;window.th40ReleaseWrite();window.th40ReleaseWrite=null;`);
+  await until(`!document.querySelector('.modal-backdrop') && !document.querySelector('#refresh-matriculas').disabled`);
+  assert.match(await evaluate(`document.querySelector('#matriculas-feedback').textContent`),/Matrícula cancelada com sucesso/);
+  assert.match(await evaluate(`document.querySelector('#matriculas-rows .status-badge').textContent`),/^CANCELADA$/);
+  assert.equal(await evaluate(`document.querySelectorAll('#matriculas-rows button').length`),0);
+  await evaluate(`window.fetch=window.th40OriginalFetch`);
+  console.log('TH-40 Chrome passed: collection joins, exact numeric POST/bodyless PUT, historical snapshot/inactive parents, XSS, create/cancel, asynchronous cancellation and write lock, keyboard/focus, UTC, 1440/1024/768/375px and touch targets.');
   assert.equal(requests.some((url) => /^https?:/.test(url) && !url.startsWith(base + '/')), false, 'External request');
   assert.deepEqual(errors, [], 'Browser runtime exceptions');
   assert.deepEqual(interceptionErrors, [], 'Interception failures');

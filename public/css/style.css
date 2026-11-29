@@ -101,6 +101,16 @@ h2 { font-size: 1rem; font-weight: 600; line-height: 1.5; margin-bottom: 12px; }
 .planos-description.is-expanded { display: block; }
 .planos-description-toggle { display: block; padding: 6px 0; white-space: normal; color: var(--th-green-text); text-align: left; }
 #planos-uncertain, #planos-feedback, [id^="plano-"][id$="feedback"] { overflow-wrap: anywhere; }
+.matriculas-mobile-label { display: none; }
+.matriculas-table { width: 100%; table-layout: fixed; }
+.matriculas-table thead th { padding: 14px 10px; white-space: normal; }
+.matriculas-table tbody td { padding: 16px 10px; }
+.matriculas-table .btn { white-space: normal; }
+#matriculas .btn, [id^="matricula-"][id$="modal"] .btn { min-height: 44px; }
+[id^="matricula-"][id$="modal"] .btn-close { min-width: 44px; min-height: 44px; padding: 0; }
+[id^="matricula-"][id$="modal"] .form-select { min-height: 44px; max-width: 100%; }
+#matriculas-uncertain, #matriculas-feedback, #matriculas-auxiliary-warning,
+[id^="matricula-"][id$="modal"] .modal-body { overflow-wrap: anywhere; }
 .panel-footer { padding: 14px 24px; border-top: 1px solid var(--th-light); color: var(--th-secondary-text); font-size: .67rem; }
 .content-footer { display: flex; justify-content: space-between; gap: 16px; color: var(--th-secondary-text); font-size: .65rem; margin-top: 42px; padding-top: 20px; border-top: 1px solid var(--th-light); }
 .content-footer span:first-child { font-weight: 600; }
@@ -143,6 +153,14 @@ h2 { font-size: 1rem; font-weight: 600; line-height: 1.5; margin-bottom: 12px; }
   .planos-table tr { padding: 12px 16px; border-bottom: 1px solid var(--th-light); }
   .planos-table tbody td { display: block; width: 100%; max-width: none; padding: 8px 0; border: 0; }
   .planos-mobile-label { display: block; font-size: .68rem; font-weight: 600; color: var(--th-secondary-text); margin-bottom: 4px; }
+  #matriculas-table-container { overflow: visible; }
+  .matriculas-table { min-width: 0; display: block; }
+  .matriculas-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .matriculas-table tbody, .matriculas-table tr { display: block; width: 100%; }
+  .matriculas-table tr { padding: 12px 16px; border-bottom: 1px solid var(--th-light); }
+  .matriculas-table tbody td { display: block; width: 100%; max-width: none; padding: 8px 0; border: 0; }
+  .matriculas-mobile-label { display: block; font-size: .68rem; font-weight: 600; color: var(--th-secondary-text); margin-bottom: 4px; }
+  #matriculas-uncertain .btn { white-space: normal; }
   .content-footer { flex-direction: column; gap: 6px; }
 }
 

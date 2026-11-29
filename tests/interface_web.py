@@ -197,6 +197,8 @@ async function pageModule(name, replaceAcademias = false) {
     text = text.replace("'./instrutores.js'", JSON.stringify(instrutoresStub));
     const planosStub = 'data:text/javascript,export function initPlanos(){};export function visitPlanos(){};export function leavePlanos(){}';
     text = text.replace("'./planos.js'", JSON.stringify(planosStub));
+    const matriculasStub = 'data:text/javascript,export function initMatriculas(){};export function visitMatriculas(){};export function leaveMatriculas(){};export function resetMatriculas(){}';
+    text = text.replace("'./matriculas.js'", JSON.stringify(matriculasStub));
   }
   return import('data:text/javascript;base64,' + Buffer.from(text).toString('base64') + '#' + pageSequence++);
 }
@@ -409,6 +411,7 @@ def run(browser):
                     ("/js/alunos.js", "application/javascript"),
                     ("/js/instrutores.js", "application/javascript"),
                     ("/js/planos.js", "application/javascript"),
+                    ("/js/matriculas.js", "application/javascript"),
                     ("/vendor/bootstrap/bootstrap.min.css", "text/css"),
                     ("/vendor/bootstrap/bootstrap.bundle.min.js", "application/javascript"),
                     ("/images/traininghub-logo.png", "image/png"),
