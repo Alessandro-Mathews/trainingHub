@@ -56,3 +56,13 @@ target_include_directories(treino_repository_tests PRIVATE ../include)
 target_link_libraries(treino_repository_tests PRIVATE Drogon::Drogon SQLite3_lib)
 add_test(NAME treino_repository COMMAND treino_repository_tests)
 set_tests_properties(treino_repository PROPERTIES TIMEOUT 30)
+
+add_executable(treino_exercicio_repository_tests
+    treino_exercicio_repository_tests.cpp
+    ../src/repositories/TreinoExercicioRepository.cpp
+    ../src/database/SqliteConfig.cpp
+)
+target_include_directories(treino_exercicio_repository_tests PRIVATE ../include)
+target_link_libraries(treino_exercicio_repository_tests PRIVATE Drogon::Drogon SQLite3_lib)
+add_test(NAME treino_exercicio_repository COMMAND treino_exercicio_repository_tests)
+set_tests_properties(treino_exercicio_repository PROPERTIES TIMEOUT 30)
