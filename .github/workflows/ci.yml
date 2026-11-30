@@ -113,5 +113,6 @@ jobs:
           python tests/exercicio_integration.py
           python tests/treino_integration.py
           python tests/treino_exercicio_integration.py
+          python tests/aluno_treino_integration.py
           python tests/matricula_integration.py
           python tests/minhas_matriculas_integration.py

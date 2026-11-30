@@ -27,6 +27,7 @@ add_executable(traininghub
     src/controllers/ExercicioController.cpp
     src/controllers/TreinoController.cpp
     src/controllers/TreinoExercicioController.cpp
+    src/controllers/AlunoTreinoController.cpp
     src/controllers/MatriculaController.cpp
 
     src/repositories/AcademiaRepository.cpp
@@ -39,6 +40,7 @@ add_executable(traininghub
     src/repositories/ExercicioRepository.cpp
     src/repositories/TreinoRepository.cpp
     src/repositories/TreinoExercicioRepository.cpp
+    src/repositories/AlunoTreinoRepository.cpp
     src/repositories/MatriculaRepository.cpp
 
     src/services/AcademiaService.cpp
@@ -51,6 +53,7 @@ add_executable(traininghub
     src/services/ExercicioService.cpp
     src/services/TreinoService.cpp
     src/services/TreinoExercicioService.cpp
+    src/services/AlunoTreinoService.cpp
     src/services/MatriculaService.cpp
 
     src/security/SessionManager.cpp
