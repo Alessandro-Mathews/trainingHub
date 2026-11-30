@@ -46,3 +46,13 @@ add_executable(matricula_ciclo_vida_tests
 target_include_directories(matricula_ciclo_vida_tests PRIVATE ../include)
 target_link_libraries(matricula_ciclo_vida_tests PRIVATE Drogon::Drogon)
 add_test(NAME matricula_ciclo_vida COMMAND matricula_ciclo_vida_tests)
+
+add_executable(treino_repository_tests
+    treino_repository_tests.cpp
+    ../src/repositories/TreinoRepository.cpp
+    ../src/database/SqliteConfig.cpp
+)
+target_include_directories(treino_repository_tests PRIVATE ../include)
+target_link_libraries(treino_repository_tests PRIVATE Drogon::Drogon SQLite3_lib)
+add_test(NAME treino_repository COMMAND treino_repository_tests)
+set_tests_properties(treino_repository PROPERTIES TIMEOUT 30)
