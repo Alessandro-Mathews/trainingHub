@@ -57,6 +57,7 @@ add_executable(traininghub
     src/services/TreinoExercicioService.cpp
     src/services/AlunoTreinoService.cpp
     src/services/MatriculaService.cpp
+    src/services/RestricaoAlunoService.cpp
 
     src/security/SessionManager.cpp
     src/security/PasswordHasher.cpp

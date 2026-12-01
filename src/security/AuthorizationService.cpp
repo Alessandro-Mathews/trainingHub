@@ -48,6 +48,7 @@ bool AuthorizationService::allows(Role role, Operation operation)
     case Operation::TreinosManage:
     case Operation::AlunosTreinoRead:
     case Operation::AlunosTreinoManage:
+    case Operation::RestricoesRead:
         return role == Role::ADMIN || role == Role::GESTOR || role == Role::INSTRUTOR;
     case Operation::AcademiasRead:
     case Operation::PerfisManage:
@@ -68,7 +69,6 @@ bool AuthorizationService::allows(Role role, Operation operation)
     case Operation::MatriculasRead:
     case Operation::MatriculasManage:
     case Operation::ExerciciosManage:
-    case Operation::RestricoesRead:
     case Operation::RestricoesManage:
         return role == Role::ADMIN || role == Role::GESTOR;
     }

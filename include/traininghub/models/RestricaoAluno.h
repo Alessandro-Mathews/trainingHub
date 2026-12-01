@@ -11,8 +11,8 @@ struct RestricaoAluno
     std::int64_t id{};
     std::int64_t alunoId{};
     std::string categoria;
-    std::string descricao;
-    std::optional<std::string> grupoMuscular;
+    std::string grupoMuscular;
+    std::optional<std::string> descricao;
     bool ativo{true};
     std::string criadoEm;
     std::string atualizadoEm;
