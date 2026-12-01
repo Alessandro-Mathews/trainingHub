@@ -17,7 +17,8 @@ int main()
             Operation::UsuariosUpdate, Operation::UsuariosManageStatus, Operation::PlanosRead, Operation::PlanosManage,
             Operation::MatriculasRead, Operation::MatriculasManage, Operation::MatriculasSelfRead,
             Operation::ExerciciosRead, Operation::ExerciciosManage, Operation::TreinosRead, Operation::TreinosManage,
-            Operation::AlunosTreinoRead, Operation::AlunosTreinoManage, Operation::TreinosSelfRead};
+            Operation::AlunosTreinoRead, Operation::AlunosTreinoManage, Operation::TreinosSelfRead,
+            Operation::RestricoesRead, Operation::RestricoesManage};
         const bool access[5][26] = {
             {false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false},
             {true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, false},
