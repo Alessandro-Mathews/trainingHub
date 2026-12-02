@@ -42,6 +42,7 @@
         <a class="nav-item" href="#instrutores" data-page="instrutores"><span class="nav-symbol" aria-hidden="true">♙</span> Instrutores</a>
         <a class="nav-item" href="#planos" data-page="planos"><span class="nav-symbol" aria-hidden="true">▤</span> Planos</a>
         <a class="nav-item" href="#matriculas" data-page="matriculas"><span class="nav-symbol" aria-hidden="true">▤</span> Matrículas</a>
+        <a class="nav-item" href="#exercicios" data-page="exercicios"><span class="nav-symbol" aria-hidden="true">◇</span> Exercícios</a>
         <span class="nav-item unavailable" aria-disabled="true"><span class="nav-symbol" aria-hidden="true">♙</span> Usuários <small>Em breve</small></span>
         <span class="nav-item unavailable" aria-disabled="true"><span class="nav-symbol" aria-hidden="true">◇</span> Perfis <small>Em breve</small></span>
       </nav>
@@ -157,6 +158,28 @@
             <table class="table matriculas-table align-middle mb-0"><caption class="visually-hidden">Matrículas: aluno, plano contratado, valor, duração, início e fim em UTC, situação e ações.</caption><thead><tr><th scope="col">Aluno</th><th scope="col">Plano contratado</th><th scope="col">Valor</th><th scope="col">Duração</th><th scope="col">Início (UTC)</th><th scope="col">Fim (UTC)</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead><tbody id="matriculas-rows"></tbody></table>
           </div>
           <div class="panel-footer">Snapshot contratado preservado · Datas e horários em UTC · Situação observada no servidor</div>
+        </div>
+      </section>
+      <section id="exercicios" aria-labelledby="exercicios-title" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">GESTÃO</p><h1 id="exercicios-title">Exercícios</h1><p class="page-description">Consulte e gerencie o catálogo de exercícios da sua academia.</p></div>
+          <div class="d-flex flex-wrap gap-2"><button class="btn btn-outline-secondary" id="refresh-exercicios" type="button">Atualizar</button><button class="btn btn-primary" id="create-exercicio" type="button" disabled hidden>Novo exercício</button></div>
+        </div>
+        <p id="exercicios-feedback" role="status" aria-live="polite" tabindex="-1"></p>
+        <p id="exercicios-uncertain" class="alert alert-warning" role="status" aria-live="polite" tabindex="-1" hidden></p>
+        <div class="panel" id="exercicios-panel" aria-busy="false">
+          <div class="panel-heading"><h2>Catálogo de exercícios</h2><span class="neutral-badge" id="exercicios-count">Não consultado</span></div>
+          <div class="row g-3 px-3 pt-3" role="search" aria-label="Filtrar exercícios">
+            <div class="col-12 col-md-6 col-lg-4"><label class="form-label" for="exercicios-search">Buscar por nome</label><input class="form-control" id="exercicios-search" type="search" autocomplete="off"></div>
+            <div class="col-12 col-md-6 col-lg-4"><label class="form-label" for="exercicios-group-filter">Grupo muscular</label><select class="form-select" id="exercicios-group-filter"><option value="">Todos</option></select></div>
+            <div class="col-12 col-md-6 col-lg-4"><label class="form-label" for="exercicios-status-filter">Status</label><select class="form-select" id="exercicios-status-filter"><option value="">Todos</option><option value="ativos">Ativos</option><option value="inativos">Inativos</option></select></div>
+          </div>
+          <div id="exercicios-state" class="list-state" role="status" aria-live="polite"><p>Acesse esta seção para consultar os exercícios.</p></div>
+          <div id="exercicios-error" class="list-state" role="alert" hidden><h3 id="exercicios-error-title">Não foi possível carregar os exercícios.</h3><p id="exercicios-error-message"></p><button class="btn btn-primary" id="retry-exercicios" type="button">Tentar novamente</button></div>
+          <div id="exercicios-table-container" class="table-responsive" role="region" aria-label="Lista de exercícios" tabindex="0" hidden>
+            <table class="table planos-table align-middle mb-0"><caption class="visually-hidden">Exercícios: nome, descrição, grupo muscular, status e ações.</caption><thead><tr><th scope="col">Nome</th><th scope="col">Descrição</th><th scope="col">Grupo muscular</th><th scope="col">Status</th><th scope="col" id="exercicios-actions-header">Ações</th></tr></thead><tbody id="exercicios-rows"></tbody></table>
+          </div>
+          <div class="panel-footer">Exercícios inativos continuam nos treinos que já os utilizam</div>
         </div>
       </section>
       <section id="minhas-matriculas" aria-labelledby="minhas-matriculas-title" hidden>
@@ -329,6 +352,25 @@
         <p id="matricula-cancel-feedback" role="status" aria-live="polite" tabindex="-1"></p>
       </div>
       <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal" data-dismiss="true">Voltar</button><button class="btn btn-danger" id="matricula-cancel-submit" type="button" disabled>Cancelar matrícula</button></div>
+    </div></div>
+  </div>
+  <div class="modal fade" id="exercicio-form-modal" tabindex="-1" aria-labelledby="exercicio-form-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title fs-5" id="exercicio-form-title">Novo exercício</h2><button class="btn-close" type="button" data-bs-dismiss="modal" data-dismiss="true" aria-label="Fechar formulário de exercício"></button></div>
+      <div class="modal-body"><form id="exercicio-form" novalidate>
+        <div class="mb-3"><label class="form-label" for="exercicio-name">Nome</label><input class="form-control" id="exercicio-name" name="nome" required aria-describedby="exercicio-form-feedback"></div>
+        <div class="mb-3"><label class="form-label" for="exercicio-group">Grupo muscular</label><select class="form-select" id="exercicio-group" name="grupo_muscular" required aria-describedby="exercicio-form-feedback"><option value="">Selecione um grupo muscular</option></select></div>
+        <div class="mb-3"><label class="form-label" for="exercicio-description">Descrição (opcional)</label><textarea class="form-control" id="exercicio-description" name="descricao" rows="3"></textarea></div>
+        <p id="exercicio-form-feedback" role="status" aria-live="polite" tabindex="-1"></p><button class="btn btn-primary" id="exercicio-form-submit" type="submit">Cadastrar exercício</button>
+      </form></div>
+      <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal" data-dismiss="true">Cancelar</button></div>
+    </div></div>
+  </div>
+  <div class="modal fade" id="exercicio-status-modal" tabindex="-1" aria-labelledby="exercicio-status-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title fs-5" id="exercicio-status-title">Confirmar status do exercício</h2><button class="btn-close" type="button" data-bs-dismiss="modal" data-dismiss="true" aria-label="Fechar confirmação de status"></button></div>
+      <div class="modal-body"><p id="exercicio-status-question"></p><p id="exercicio-status-explanation"></p><p id="exercicio-status-feedback" role="status" aria-live="polite" tabindex="-1"></p></div>
+      <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal" data-dismiss="true">Cancelar</button><button class="btn btn-primary" id="exercicio-status-submit" type="button">Confirmar</button></div>
     </div></div>
   </div>
 </body>
