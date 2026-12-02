@@ -4,9 +4,10 @@ import { initAlunos, visitAlunos } from './alunos.js';
 import { initInstrutores, visitInstrutores } from './instrutores.js';
 import { initPlanos, visitPlanos, leavePlanos } from './planos.js';
 import { initMatriculas, visitMatriculas, leaveMatriculas, resetMatriculas } from './matriculas.js';
+import { initExercicios, visitExercicios, leaveExercicios } from './exercicios.js';
 import { initMinhasMatriculas, visitMinhasMatriculas, leaveMinhasMatriculas, resetMinhasMatriculas } from './minhas-matriculas.js';
 
-const administrativePages = ['dashboard', 'academias', 'alunos', 'instrutores', 'planos', 'matriculas'];
+const administrativePages = ['dashboard', 'academias', 'alunos', 'instrutores', 'planos', 'matriculas', 'exercicios'];
 const pages = [...administrativePages, 'minhas-matriculas'];
 let authContext = null;
 
@@ -25,7 +26,7 @@ function navigate(moveFocus = true) {
   }
   for (const item of document.querySelectorAll('.modules-label, .nav-item.unavailable')) item.hidden = student;
   for (const label of document.querySelectorAll('.admin-context')) label.textContent = student ? 'Área do aluno' : 'Painel administrativo';
-  const title = { dashboard: 'Dashboard', academias: 'Academias', alunos: 'Alunos', instrutores: 'Instrutores', planos: 'Planos', matriculas: 'Matrículas', 'minhas-matriculas': 'Minhas matrículas' }[page];
+  const title = { dashboard: 'Dashboard', academias: 'Academias', alunos: 'Alunos', instrutores: 'Instrutores', planos: 'Planos', matriculas: 'Matrículas', exercicios: 'Exercícios', 'minhas-matriculas': 'Minhas matrículas' }[page];
   document.getElementById('page-context').textContent = title;
   document.title = `${title} | TrainingHub`;
   const sidebar = document.getElementById('sidebar');
@@ -46,6 +47,8 @@ function navigate(moveFocus = true) {
     else leavePlanos();
     if (page === 'matriculas') visitMatriculas();
     else leaveMatriculas();
+    if (page === 'exercicios') visitExercicios();
+    else leaveExercicios();
   }
 }
 
@@ -112,6 +115,7 @@ async function checkSession() {
       initInstrutores(authContext);
       initPlanos(authContext);
       initMatriculas(authContext);
+      initExercicios(authContext);
     }
     sessionState.hidden = true;
     authenticatedApp.hidden = false;
