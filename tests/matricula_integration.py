@@ -2,7 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 import hashlib
 import http.cookiejar
 import json
@@ -178,12 +178,14 @@ def run():
             def create(body=None, client=None, tenant=1):
                 body = VALID if body is None else body
                 plan = sql("SELECT nome,valor_centavos,duracao_dias FROM plano WHERE id=?", (body["plano_id"],))[0]
-                start = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
+                # Bounds come from SQLite, the same clock that fills data_inicio. Python's
+                # precise Windows clock can run ahead of it and cross a second boundary first.
+                start = sql("SELECT CURRENT_TIMESTAMP")[0][0]
                 value = request("POST", "/api/matriculas", body, 201, client)
-                end = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
+                end = sql("SELECT CURRENT_TIMESTAMP")[0][0]
                 persisted(value)
                 assert value["situacao"] == "ATIVA" and value["cancelado_em"] is None
-                assert start <= datetime.strptime(value["data_inicio"], "%Y-%m-%d %H:%M:%S") <= end
+                assert start <= value["data_inicio"] <= end
                 assert value["academia_id"] == tenant and value["aluno_id"] == body["aluno_id"] and value["plano_id"] == body["plano_id"]
                 assert tuple(value[key] for key in FIELDS[4:7]) == plan
                 return value
