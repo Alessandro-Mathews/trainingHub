@@ -119,3 +119,75 @@ jobs:
           python tests/recomendacao_integration.py
           python tests/matricula_integration.py
           python tests/minhas_matriculas_integration.py
+
+      - name: Package Windows bundle
+        run: |
+          set -euo pipefail
+          installed="$PWD/build/vcpkg_installed/x64-mingw-dynamic"
+          export PATH="$installed/bin:$PATH"
+          bundle=dist/traininghub
+          rm -rf dist
+          mkdir -p "$bundle/data"
+          cp build/traininghub.exe config.json "$bundle/"
+          cp -r public migrations "$bundle/"
+          if ldd build/traininghub.exe | grep -q "not found"; then
+            ldd build/traininghub.exe
+            echo "::error::traininghub.exe has unresolved DLLs"
+            exit 1
+          fi
+          # Every DLL outside C:\Windows: vcpkg (Drogon, trantor, OpenSSL, jsoncpp...) and the UCRT64 GCC runtime.
+          ldd build/traininghub.exe | awk '$3 ~ /^\// {print $3}' | grep -viE '^/c/windows/' | sort -u > dist/dlls.txt
+          test -s dist/dlls.txt
+          while read -r dll; do cp -v "$dll" "$bundle/"; done < dist/dlls.txt
+          # Cross-check the PE import tables: each imported DLL is bundled or ships with Windows.
+          missing=0
+          for name in $(objdump -p "$bundle"/traininghub.exe "$bundle"/*.dll | awk '/DLL Name:/ {print $3}' | sort -uf); do
+            case "${name,,}" in api-ms-win-*|ext-ms-*) continue ;; esac
+            if [ ! -f "$bundle/$name" ] && [ ! -f "/c/Windows/System32/$name" ]; then
+              echo "::error::DLL ausente no pacote: $name"
+              missing=1
+            fi
+          done
+          test "$missing" -eq 0
+          ls -la "$bundle"
+
+      - name: Smoke test Windows bundle without MSYS2 or vcpkg on PATH
+        run: |
+          set -euo pipefail
+          python - "$(cygpath -w "$PWD/dist/traininghub")" <<'EOF'
+          from contextlib import closing
+          import os, pathlib, sqlite3, subprocess, sys, time, urllib.request
+          bundle = pathlib.Path(sys.argv[1])
+          database = bundle / "data" / "traininghub.db"
+          with closing(sqlite3.connect(database)) as db:
+              for migration in sorted((bundle / "migrations").glob("*.sql")):
+                  db.executescript(migration.read_text(encoding="utf-8"))
+          windows = os.environ.get("SYSTEMROOT", r"C:\Windows")
+          env = {**os.environ, "PATH": os.pathsep.join([windows + r"\System32", windows])}
+          server = subprocess.Popen([str(bundle / "traininghub.exe")], cwd=bundle, env=env)
+          try:
+              for _ in range(150):
+                  try:
+                      with urllib.request.urlopen("http://127.0.0.1:8080/api/health/database", timeout=2) as response:
+                          assert response.status == 200
+                          print(response.read().decode())
+                          break
+                  except OSError:
+                      if server.poll() is not None:
+                          raise SystemExit(f"Bundle exited with {server.returncode}; check for missing DLLs")
+                      time.sleep(0.2)
+              else:
+                  raise SystemExit("Bundle health check timed out")
+          finally:
+              server.terminate()
+              server.wait(timeout=10)
+          database.unlink()
+          EOF
+
+      - name: Upload Windows bundle
+        uses: actions/upload-artifact@v5
+        with:
+          name: traininghub-windows-x64-${{ github.sha }}
+          path: dist/traininghub
+          if-no-files-found: error
+          retention-days: 14
