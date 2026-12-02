@@ -76,3 +76,13 @@ target_include_directories(aluno_treino_repository_tests PRIVATE ../include)
 target_link_libraries(aluno_treino_repository_tests PRIVATE Drogon::Drogon SQLite3_lib)
 add_test(NAME aluno_treino_repository COMMAND aluno_treino_repository_tests)
 set_tests_properties(aluno_treino_repository PROPERTIES TIMEOUT 30)
+
+add_executable(restricao_aluno_repository_tests
+    restricao_aluno_repository_tests.cpp
+    ../src/repositories/RestricaoAlunoRepository.cpp
+    ../src/database/SqliteConfig.cpp
+)
+target_include_directories(restricao_aluno_repository_tests PRIVATE ../include)
+target_link_libraries(restricao_aluno_repository_tests PRIVATE Drogon::Drogon SQLite3_lib)
+add_test(NAME restricao_aluno_repository COMMAND restricao_aluno_repository_tests)
+set_tests_properties(restricao_aluno_repository PROPERTIES TIMEOUT 30)
