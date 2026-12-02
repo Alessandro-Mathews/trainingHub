@@ -86,3 +86,31 @@ target_include_directories(restricao_aluno_repository_tests PRIVATE ../include)
 target_link_libraries(restricao_aluno_repository_tests PRIVATE Drogon::Drogon SQLite3_lib)
 add_test(NAME restricao_aluno_repository COMMAND restricao_aluno_repository_tests)
 set_tests_properties(restricao_aluno_repository PROPERTIES TIMEOUT 30)
+
+# Pure engine (TH-52 to TH-57): no Drogon or SQLite in the code under test.
+add_executable(motor_recomendacao_tests
+    motor_recomendacao/selecao_tests.cpp
+    motor_recomendacao/filtro_tests.cpp
+    motor_recomendacao/combinacoes_tests.cpp
+    motor_recomendacao/distribuicao_tests.cpp
+    motor_recomendacao/pontuacao_tests.cpp
+    ../src/optimization/RecomendacaoModelo.cpp
+    ../src/optimization/FiltroExercicios.cpp
+    ../src/optimization/CombinacoesGrupos.cpp
+    ../src/optimization/DistribuicaoDias.cpp
+    ../src/optimization/PontuacaoRecomendacao.cpp
+    ../src/optimization/MotorRecomendacao.cpp
+)
+target_include_directories(motor_recomendacao_tests PRIVATE ../include)
+add_test(NAME motor_recomendacao COMMAND motor_recomendacao_tests)
+set_tests_properties(motor_recomendacao PROPERTIES TIMEOUT 30)
+
+add_executable(recomendacao_repository_tests
+    recomendacao_repository_tests.cpp
+    ../src/repositories/RecomendacaoRepository.cpp
+    ../src/database/SqliteConfig.cpp
+)
+target_include_directories(recomendacao_repository_tests PRIVATE ../include)
+target_link_libraries(recomendacao_repository_tests PRIVATE Drogon::Drogon SQLite3_lib)
+add_test(NAME recomendacao_repository COMMAND recomendacao_repository_tests)
+set_tests_properties(recomendacao_repository PROPERTIES TIMEOUT 30)

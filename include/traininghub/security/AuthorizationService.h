@@ -11,7 +11,7 @@ enum class Operation { ContextRead, AcademiasRead, PerfisRead, PerfisManage, Usu
                        PlanosRead, PlanosManage, MatriculasRead, MatriculasManage, MatriculasSelfRead,
                        ExerciciosRead, ExerciciosManage, TreinosRead, TreinosManage,
                        AlunosTreinoRead, AlunosTreinoManage, TreinosSelfRead,
-                       RestricoesRead, RestricoesManage };
+                       RestricoesRead, RestricoesManage, RecomendacoesGerar };
 enum class AuthError { Unauthorized, Forbidden, Internal };
 
 class AuthorizationService

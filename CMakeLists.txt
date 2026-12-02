@@ -30,6 +30,7 @@ add_executable(traininghub
     src/controllers/AlunoTreinoController.cpp
     src/controllers/RestricaoAlunoController.cpp
     src/controllers/MatriculaController.cpp
+    src/controllers/RecomendacaoController.cpp
 
     src/repositories/AcademiaRepository.cpp
     src/repositories/PerfilRepository.cpp
@@ -44,6 +45,7 @@ add_executable(traininghub
     src/repositories/AlunoTreinoRepository.cpp
     src/repositories/MatriculaRepository.cpp
     src/repositories/RestricaoAlunoRepository.cpp
+    src/repositories/RecomendacaoRepository.cpp
 
     src/services/AcademiaService.cpp
     src/services/PerfilService.cpp
@@ -58,12 +60,20 @@ add_executable(traininghub
     src/services/AlunoTreinoService.cpp
     src/services/MatriculaService.cpp
     src/services/RestricaoAlunoService.cpp
+    src/services/RecomendacaoService.cpp
 
     src/security/SessionManager.cpp
     src/security/PasswordHasher.cpp
     src/security/AuthenticationFilter.cpp
     src/security/AuthorizationService.cpp
     src/security/AuthorizationGuard.cpp
+
+    src/optimization/RecomendacaoModelo.cpp
+    src/optimization/FiltroExercicios.cpp
+    src/optimization/CombinacoesGrupos.cpp
+    src/optimization/DistribuicaoDias.cpp
+    src/optimization/PontuacaoRecomendacao.cpp
+    src/optimization/MotorRecomendacao.cpp
 )
 
 target_include_directories(traininghub
