@@ -25,10 +25,10 @@ constexpr std::size_t operationCount(Operation operation = Operation::ContextRea
     case Operation::MatriculasSelfRead: case Operation::ExerciciosRead: case Operation::ExerciciosManage:
     case Operation::TreinosRead: case Operation::TreinosManage: case Operation::AlunosTreinoRead:
     case Operation::AlunosTreinoManage: case Operation::TreinosSelfRead: case Operation::RestricoesRead:
-    case Operation::RestricoesManage:
+    case Operation::RestricoesManage: case Operation::RecomendacoesGerar:
         break;
     }
-    return static_cast<std::size_t>(Operation::RestricoesManage) + 1;
+    return static_cast<std::size_t>(Operation::RecomendacoesGerar) + 1;
 }
 #pragma GCC diagnostic pop
 
@@ -56,13 +56,14 @@ int main()
             Operation::MatriculasRead, Operation::MatriculasManage, Operation::MatriculasSelfRead,
             Operation::ExerciciosRead, Operation::ExerciciosManage, Operation::TreinosRead, Operation::TreinosManage,
             Operation::AlunosTreinoRead, Operation::AlunosTreinoManage, Operation::TreinosSelfRead,
-            Operation::RestricoesRead, Operation::RestricoesManage};
-        const bool access[5][28] = {
-            {false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false},
-            {true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, false, true, true},
-            {true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, false, true, true},
-            {true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true, true, true, true, false, true, false},
-            {true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, true, false, false}
+            Operation::RestricoesRead, Operation::RestricoesManage,
+            Operation::RecomendacoesGerar};
+        const bool access[5][29] = {
+            {false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false},
+            {true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, false, true, true, true},
+            {true, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, false, true, true, true},
+            {true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true, true, true, true, false, true, false, true},
+            {true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false, false, false, false, false, true, false, false, false}
         };
         // A missing column would otherwise be read out of bounds by the loop below.
         static_assert(std::extent_v<decltype(access), 0> == roles.size());
