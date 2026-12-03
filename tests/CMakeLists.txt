@@ -114,3 +114,14 @@ target_include_directories(recomendacao_repository_tests PRIVATE ../include)
 target_link_libraries(recomendacao_repository_tests PRIVATE Drogon::Drogon SQLite3_lib)
 add_test(NAME recomendacao_repository COMMAND recomendacao_repository_tests)
 set_tests_properties(recomendacao_repository PROPERTIES TIMEOUT 30)
+
+# TH-58: approval flow (draft, adjustments, transactional approval, rejection).
+add_executable(recomendacao_aprovacao_repository_tests
+    recomendacao_aprovacao_repository_tests.cpp
+    ../src/repositories/RecomendacaoRepository.cpp
+    ../src/database/SqliteConfig.cpp
+)
+target_include_directories(recomendacao_aprovacao_repository_tests PRIVATE ../include)
+target_link_libraries(recomendacao_aprovacao_repository_tests PRIVATE Drogon::Drogon SQLite3_lib)
+add_test(NAME recomendacao_aprovacao_repository COMMAND recomendacao_aprovacao_repository_tests)
+set_tests_properties(recomendacao_aprovacao_repository PROPERTIES TIMEOUT 60)

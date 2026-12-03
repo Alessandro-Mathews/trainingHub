@@ -57,7 +57,9 @@ A regra das restrições é a da consulta de referência da TH-47: só as ativas
 igualdade exata de grupo e mesmo tenant. A descrição e a categoria não são lidas.
 
 A prescrição sugerida é fixa: 3 séries, 12 repetições e 60 s de descanso. O
-Instrutor ajusta esses valores depois da aprovação (TH-58), pelas rotas da TH-45.
+Instrutor ajusta esses valores no rascunho, **antes** da aprovação, pelas rotas da
+TH-58 (`docs/TH-58-aprovacao-recomendacao.md`). Depois de aprovado, o treino
+gerado segue as rotas normais da TH-45.
 
 ## Algoritmo
 

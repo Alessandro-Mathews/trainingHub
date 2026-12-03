@@ -162,7 +162,7 @@ def run():
                     request('GET', '/api/auth/me', expected=403, actor=actor)
                 else:
                     context = request('GET', '/api/auth/me', actor=actor)
-                    assert set(context) == {'userId', 'academiaId', 'perfilId', 'role'}
+                    assert set(context) == {'userId', 'academiaId', 'perfilId', 'role', 'instrutorId'}
                     assert {key: context[key] for key in value} == value
                     assert context['role'] == role
                 return actor
