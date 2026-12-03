@@ -455,7 +455,7 @@ def run(browser):
                     payload = body.encode() if body else {"academia_id": code, "email": "interface@example.test", "senha": "TH24-test-password"}
                     context = auth_request(admin, "/api/auth/login", payload)
                     assert context["academiaId"] == code
-                    assert json.loads(get("/api/auth/me", admin)[1]) == context | {"role": "ADMIN"}
+                    assert json.loads(get("/api/auth/me", admin)[1]) == context | {"role": "ADMIN", "instrutorId": None}
                     cookie = next(cookie for cookie in jar if cookie.name == "JSESSIONID")
                     assert cookie.has_nonstandard_attr("HttpOnly")
                     auth_request(admin, "/api/auth/logout")

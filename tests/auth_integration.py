@@ -44,6 +44,8 @@ def run():
         database = directory / "auth.db"
         with closing(sqlite3.connect(database)) as db:
             db.executescript((ROOT / "migrations" / "001_initial_schema.sql").read_text())
+            # /me resolves instrutorId from the instrutor table (TH-58).
+            db.executescript((ROOT / "migrations" / "004_instrutor.sql").read_text())
             db.executemany("INSERT INTO academia (id, nome) VALUES (?, ?)",
                            [(1, "A"), (2, "B")])
             db.execute("INSERT INTO perfil (id, nome) VALUES (1, 'Aluno')")
@@ -146,7 +148,7 @@ def run():
                 assert old_id != session_id()
                 cookie = headers.get("Set-Cookie", "")
                 assert "HttpOnly" in cookie and "SameSite=Strict" in cookie
-                assert request("GET", "/api/auth/me")[0] == context | {"role": "ALUNO"}
+                assert request("GET", "/api/auth/me")[0] == context | {"role": "ALUNO", "instrutorId": None}
                 request("GET", "/api/academias", expected=403)
                 anonymous = urllib.request.build_opener()
                 request("GET", "/api/auth/me", expected=401, opener=anonymous)
@@ -156,7 +158,7 @@ def run():
                                      credentials | {"academia_id": 2})
                 assert context == {"userId": 2**40 + 1, "academiaId": 2, "perfilId": 1}
                 assert old_id != session_id()
-                assert request("GET", "/api/auth/me")[0] == context | {"role": "ALUNO"}
+                assert request("GET", "/api/auth/me")[0] == context | {"role": "ALUNO", "instrutorId": None}
                 old_id = session_id()
                 request("POST", "/api/auth/logout")
                 assert old_id != session_id()
@@ -168,12 +170,30 @@ def run():
                 # Role metadata comes from the current canonical name, never a fixed ID.
                 role_context, _ = request("POST", "/api/auth/login", credentials)
                 assert role_context == {"userId": 2**40, "academiaId": 1, "perfilId": 1}
+                # TH-58: instrutorId comes from the instrutor record, only for the INSTRUTOR role.
+                # The record exists for all four profiles; only INSTRUTOR exposes it (int64 above 2^53).
+                instrutor_id = 2**53 + 5
+                with closing(sqlite3.connect(database)) as db:
+                    db.execute("INSERT INTO instrutor (id, usuario_id) VALUES (?, ?)", (instrutor_id, 2**40))
+                    db.commit()
                 for name, role in (("Administrador", "ADMIN"), ("Gestor", "GESTOR"),
                                    ("Instrutor", "INSTRUTOR"), ("Aluno", "ALUNO")):
                     with closing(sqlite3.connect(database)) as db:
                         db.execute("UPDATE perfil SET nome=? WHERE id=1", (name,))
                         db.commit()
-                    assert request("GET", "/api/auth/me")[0] == role_context | {"role": role}
+                    expected_instrutor = instrutor_id if role == "INSTRUTOR" else None
+                    me = request("GET", "/api/auth/me")[0]
+                    assert me == role_context | {"role": role, "instrutorId": expected_instrutor}, me
+                    assert type(me["instrutorId"]) is (int if role == "INSTRUTOR" else type(None))
+                # INSTRUTOR without an instrutor record: null, never 403.
+                with closing(sqlite3.connect(database)) as db:
+                    db.execute("DELETE FROM instrutor WHERE id=?", (instrutor_id,))
+                    db.execute("UPDATE perfil SET nome='Instrutor' WHERE id=1")
+                    db.commit()
+                assert request("GET", "/api/auth/me")[0] == role_context | {"role": "INSTRUTOR", "instrutorId": None}
+                with closing(sqlite3.connect(database)) as db:
+                    db.execute("UPDATE perfil SET nome='Aluno' WHERE id=1")
+                    db.commit()
                 with closing(sqlite3.connect(database)) as db:
                     db.execute("UPDATE perfil SET nome='aluno' WHERE id=1")
                     db.commit()
@@ -186,7 +206,7 @@ def run():
                 request("GET", "/api/auth/me", expected=401)
                 changed_context, _ = request("POST", "/api/auth/login", credentials)
                 assert changed_context == {"userId": 2**40, "academiaId": 1, "perfilId": 2**40 + 17}
-                assert request("GET", "/api/auth/me")[0] == changed_context | {"role": "ALUNO"}
+                assert request("GET", "/api/auth/me")[0] == changed_context | {"role": "ALUNO", "instrutorId": None}
                 with closing(sqlite3.connect(database)) as db:
                     db.execute("UPDATE perfil SET id=1 WHERE id=?", (2**40 + 17,))
                     db.execute("UPDATE usuario SET perfil_id=1 WHERE perfil_id=?", (2**40 + 17,))

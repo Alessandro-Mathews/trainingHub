@@ -412,7 +412,7 @@ def run():
                     credentials = {"academia_id": 1, "email": saved["email"], "senha": password}
                     context = request("POST", "/api/auth/login", credentials, opener=auth)
                     assert context == {"userId": user_id, "academiaId": 1, "perfilId": 1}
-                    assert request("GET", "/api/auth/me", opener=auth) == context | {"role": "ALUNO"}
+                    assert request("GET", "/api/auth/me", opener=auth) == context | {"role": "ALUNO", "instrutorId": None}
                     request("POST", "/api/auth/logout", opener=auth)
                     request("GET", "/api/auth/me", expected=401, opener=auth)
 

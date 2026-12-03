@@ -20,16 +20,27 @@ drogon::HttpResponsePtr messageResponse(drogon::HttpStatusCode status,
     return response;
 }
 
-drogon::HttpResponsePtr contextResponse(const security::AuthSession &user, const char *role = nullptr)
+Json::Value contextJson(const security::AuthSession &user)
 {
     Json::Value json;
     json["userId"] = Json::Int64(user.userId);
     json["academiaId"] = Json::Int64(user.academiaId);
     json["perfilId"] = Json::Int64(user.perfilId);
-    if (role) json["role"] = role;
+    return json;
+}
+
+drogon::HttpResponsePtr contextResponse(const Json::Value &json)
+{
     auto response = drogon::HttpResponse::newHttpJsonResponse(json);
     response->addHeader("Cache-Control", "no-store");
     return response;
+}
+
+services::AuthService authService()
+{
+    const auto db = drogon::app().getDbClient("default");
+    return services::AuthService{repositories::UsuarioRepository{db}, repositories::AuthContextRepository{db},
+                                 repositories::TreinoRepository{db}};
 }
 
 const char *roleName(security::Role role)
@@ -72,10 +83,7 @@ void AuthController::login(
         return;
     }
 
-    services::AuthService service{
-        repositories::UsuarioRepository{drogon::app().getDbClient("default")},
-        repositories::AuthContextRepository{drogon::app().getDbClient("default")}};
-    service.authenticate(
+    authService().authenticate(
         (*json)["academia_id"].asInt64(), (*json)["email"].asString(),
         (*json)["senha"].asString(),
         [session, callback](const std::optional<security::AuthSession> &user)
@@ -93,7 +101,7 @@ void AuthController::login(
                                          "Nao foi possivel autenticar."));
                 return;
             }
-            callback(contextResponse(*user));
+            callback(contextResponse(contextJson(*user)));
         },
         [callback]
         {
@@ -109,8 +117,22 @@ void AuthController::me(
     std::function<void(const drogon::HttpResponsePtr &)> &&callback) const
 {
     if (!security::AuthorizationGuard::require(req, security::Operation::ContextRead, callback)) return;
-    const auto &context = security::AuthorizationGuard::context(req);
-    callback(contextResponse(context.identity, roleName(context.role)));
+    const auto context = security::AuthorizationGuard::context(req);
+    // instrutorId: Instructor record of the session, or null; resolved on the server (TH-58).
+    authService().instrutorDoContexto(context,
+        [callback, context](std::optional<std::int64_t> instrutorId)
+        {
+            auto json = contextJson(context.identity);
+            if (const auto *role = roleName(context.role)) json["role"] = role;
+            json["instrutorId"] = instrutorId ? Json::Value(Json::Int64(*instrutorId)) : Json::Value(Json::nullValue);
+            callback(contextResponse(json));
+        },
+        [callback]
+        {
+            LOG_ERROR << "Falha interna ao resolver o contexto do usuario.";
+            callback(messageResponse(drogon::k500InternalServerError,
+                                     "Nao foi possivel consultar o contexto."));
+        });
 }
 
 void AuthController::logout(

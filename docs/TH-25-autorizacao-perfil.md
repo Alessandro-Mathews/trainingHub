@@ -172,8 +172,20 @@ rotas protegidas; `/me` retorna `403`. O login não transforma nomes desconhecid
 em papéis conhecidos.
 
 `GET /api/auth/me` usa exclusivamente o contexto revalidado e retorna somente
-`userId`, `academiaId` e `perfilId`. Respostas de autenticação e erros do guard
-incluem `Cache-Control: no-store`.
+`userId`, `academiaId`, `perfilId`, `role` e `instrutorId`. Respostas de
+autenticação e erros do guard incluem `Cache-Control: no-store`.
+
+`instrutorId` foi acrescentado na TH-58 (veja `docs/TH-58-aprovacao-recomendacao.md`).
+É o `instrutor.id` (int64) do usuário da sessão, resolvido no servidor por
+`instrutor.usuario_id` e pela academia da sessão, como em
+`AlunoTreinoService::comInstrutor`. Vale `null` para ADMIN, GESTOR e ALUNO, e
+para um INSTRUTOR sem cadastro em `instrutor` ou inelegível. A ausência nunca
+vira `403`: o `/me` continua `200`. Uma falha de banco nessa consulta retorna
+`500`. O login (`POST /api/auth/login`) não muda e não traz o campo.
+
+```json
+{ "userId": 102, "academiaId": 1, "perfilId": 3, "role": "INSTRUTOR", "instrutorId": 501 }
+```
 
 `POST /api/auth/logout` continua público e retorna `200`, mesmo sem sessão ou
 com usuário/perfil/academia desativado. Remove a autenticação e solicita rotação

@@ -9,9 +9,32 @@ namespace traininghub::services
 {
 
 AuthService::AuthService(repositories::UsuarioRepository repository,
-                         repositories::AuthContextRepository authContext)
-    : repository_(std::move(repository)), authContext_(std::move(authContext))
+                         repositories::AuthContextRepository authContext,
+                         repositories::TreinoRepository instrutores)
+    : repository_(std::move(repository)), authContext_(std::move(authContext)),
+      instrutores_(std::move(instrutores))
 {
+}
+
+void AuthService::instrutorDoContexto(const security::ValidatedAuthContext &context,
+                                      InstrutorCallback callback, ErrorCallback errorCallback) const
+{
+    if (context.role != security::Role::INSTRUTOR)
+    {
+        callback(std::nullopt);
+        return;
+    }
+    // Same resolution as AlunoTreinoService::comInstrutor, without turning absence into 403.
+    instrutores_.buscarInstrutorPorUsuario(context.identity.academiaId, context.identity.userId,
+        [callback](const std::optional<repositories::InstrutorParaTreino> &value)
+        {
+            if (!value || !value->elegivel) callback(std::nullopt);
+            else callback(value->id);
+        },
+        [errorCallback](const drogon::orm::DrogonDbException &)
+        {
+            errorCallback();
+        });
 }
 
 void AuthService::authenticate(

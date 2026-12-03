@@ -39,6 +39,8 @@ def run():
 
             with closing(sqlite3.connect(database)) as db:
                 db.executescript((ROOT / "migrations/001_initial_schema.sql").read_text(encoding="utf-8"))
+                # /me resolves instrutorId from the instrutor table (TH-58).
+                db.executescript((ROOT / "migrations/004_instrutor.sql").read_text(encoding="utf-8"))
                 # ID 1 deliberately belongs to Aluno; role IDs are not permissions.
                 db.execute("INSERT INTO perfil (id, nome) VALUES (1, 'Aluno')")
                 db.execute("INSERT INTO perfil (id, nome) VALUES (?, 'Administrador')", (2**40,))
