@@ -63,6 +63,16 @@ def check_login_markup():
     assert not any(token in source for token in ["innerHTML", "localStorage", "sessionStorage", "console.", "document.cookie", "type = 'text'"])
     assert len([name for name, (tag, _) in markup.elements.items() if tag == "button"]) == 1
     assert not any(token in (ROOT / "public/css/style.css").read_text(encoding="utf-8") for token in ["@import", "fonts.googleapis.com"])
+    # TH-67: the login links to the static presentation page, which only links back to "/".
+    assert "/inicio.html" in markup.assets
+    inicio = LoginMarkup()
+    page = (ROOT / "public/inicio.html").read_text(encoding="utf-8")
+    inicio.feed(page)
+    assert "<script" not in page and all(asset.startswith("/") and not asset.startswith("//") for asset in inicio.assets)
+    assert {"/images/traininghub-logo.png", "/vendor/bootstrap/bootstrap.min.css", "/css/style.css", "/"} <= set(inicio.assets)
+    for topic in ("O problema", "Recursos", "Motor de recomendação", "Perfis", "Administrador", "Gestor", "Instrutor", "Aluno",
+                  "Sua evolução em um só lugar", ">Entrar<"):
+        assert topic in page, topic
 
 
 def check_api_javascript(env):

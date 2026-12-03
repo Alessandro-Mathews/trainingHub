@@ -129,7 +129,7 @@ def run():
                         request(method, path, expected=401)
                     request("GET", "/api/health/database")
                     request("POST", "/api/auth/logout")
-                    for path in ["/", "/index.html", "/css/style.css", "/js/app.js", "/js/api.js",
+                    for path in ["/", "/index.html", "/inicio.html", "/css/style.css", "/js/app.js", "/js/api.js",
                                  "/js/academias.js", "/vendor/bootstrap/bootstrap.min.css",
                                  "/vendor/bootstrap/bootstrap.bundle.min.js", "/images/traininghub-logo.png"]:
                         assert request("GET", path, raw=True)

@@ -69,7 +69,7 @@ async function browserFetch(path,options={}){
   calls.push({path,method,body:options.body??null});
   if(fail&&fail.match(path,method)){const injected=fail;if(injected.once)fail=null;
     if(injected.status===0)throw new TypeError('private network');
-    return new Response(injected.body??'{"erro":"private SQL"}',{status:injected.status});}
+    return new Response(injected.status===204?null:injected.body??'{"erro":"private SQL"}',{status:injected.status});}
   pending++;
   try{
     const {credentials,cache,...rest}=options;
@@ -115,6 +115,8 @@ async function generate(aluno,dias,porDia,grupos=[]){
 }
 const server=async(id,actor='ADMIN')=>(await direct(actor,'GET',`/api/recomendacoes/${id}`)).value;
 const byDay=rec=>[...rec.itens].sort((a,b)=>a.dia-b.dia||a.posicao-b.posicao);
+const modalShown=()=>window.bootstrap.Modal.getInstance(e('rec-item-modal'))?.shown===true;
+const incompleteNotices=()=>e('recomendacao-itens').querySelectorAll('p').filter(node=>node.dataset.incompleto==='true').map(node=>node.textContent);
 const bodies={};
 
 // Restriction created through the TH-47 API: the screen shows only the group, never category or description.
@@ -172,11 +174,29 @@ assert.match(e('recomendacao-restricoes').textContent,/Ombros/);
 assert.equal(e('recomendacao-decisao').hidden,false);
 assert.match(cards()[0].textContent,/Séries × repetições\d+ × \d+/);
 assert.equal(cardButton(0,'up').disabled,true,'First of the day cannot go up');
+// TH-67: authorship, incomplete days only when a day has fewer than requested, video search links.
+assert.match(e('recomendacao-resumo').textContent,/Criada porVocê em/);assert.doesNotMatch(e('recomendacao-resumo').textContent,/Aprovada por|Rejeitada por/);
+assert.equal(e('recomendacao-motivo-alerta').hidden,true);
+assert.equal(incompleteNotices().length,[1,2].filter(dia=>count(dia)<2).length);
+for(const [index,card] of cards().entries()){
+  const [link]=card.querySelectorAll('a');const nome=byDay(rec)[index].nome;
+  assert.equal(link.textContent,'Ver execução');assert.equal(link.getAttribute('target'),'_blank');
+  assert.equal(link.getAttribute('rel'),'noopener noreferrer');
+  assert.equal(link.getAttribute('href'),'https://www.youtube.com/results?search_query='+encodeURIComponent(nome+' execução'));
+}
+assert.equal(api.execucaoUrl('Supino & <b>'),'https://www.youtube.com/results?search_query=Supino%20%26%20%3Cb%3E%20execu%C3%A7%C3%A3o');
+assert.equal(e('recomendacao-excluir').textContent,'Excluir rascunho');assert.equal(e('recomendacao-rejeitar').textContent,'Rejeitar');
+// Item adjustment opens in a modal; Cancel and the close button return focus to the card button.
+const quiet=writes().length;
+await click(cardButton(0,'edit'));assert.equal(modalShown(),true);
+await click(e('rec-item-cancel'));assert.equal(modalShown(),false);assert.equal(document.activeElement,cardButton(0,'edit'));
+await click(cardButton(0,'edit'));await click(e('rec-item-close'));assert.equal(modalShown(),false);
+assert.equal(writes().length,quiet,'Opening and closing the modal writes nothing');
 
 // 4. Adjust prescription: complete PUT, rest cleared to null.
 let target=byDay(rec)[0];
 await click(cardButton(0,'edit'));
-assert.equal(e('rec-item-form').hidden,false);assert.equal(e('rec-item-exercicio').value,target.exercicio_id);
+assert.equal(modalShown(),true);assert.equal(document.activeElement,e('rec-item-exercicio'));assert.equal(e('rec-item-exercicio').value,target.exercicio_id);
 assert.equal(e('rec-item-dia').value,String(target.dia));
 e('rec-item-series').value='5';e('rec-item-descanso').value='';await submit('rec-item-form');
 bodies.ajustar=writes().at(-1).body;
@@ -201,13 +221,13 @@ assert.equal(cardTitles()[0],rec.itens.find(item=>item.id===target.id).nome);
 // 6. Real 400 (restricted group and inactive exercise) stays in the form; real 409 reloads.
 await click(cardButton(0,'edit'));
 e('rec-item-exercicio').value='1021';await submit('rec-item-form');
-assert.match(e('rec-item-feedback').textContent,/fora dos grupos com restrição ativa/);assert.equal(e('rec-item-form').hidden,false);
+assert.match(e('rec-item-feedback').textContent,/fora dos grupos com restrição ativa/);assert.equal(modalShown(),true,'400 keeps the modal open');
 e('rec-item-exercicio').value='1999';await submit('rec-item-form');
 assert.match(e('rec-item-feedback').textContent,/precisa estar ativo/);
 const other=byDay(rec).find(item=>item.id!==target.id);
 e('rec-item-exercicio').value=other.exercicio_id;await submit('rec-item-form');
 assert.match(e('recomendacao-feedback').textContent,/Conflito: a recomendação já foi decidida, ou o exercício ou a posição já está em outro item/);
-assert.equal(e('rec-item-form').hidden,true,'Reloaded after 409');
+assert.equal(modalShown(),false,'Reloaded after 409 closes the modal');
 
 // 7. Move to another day: new ordem = day x 100 + next free position.
 await click(cardButton(0,'edit'));
@@ -263,6 +283,8 @@ const assigned=(await direct('ADMIN','GET',`/api/alunos/${BRUNA}/treino`)).value
 assert.equal(assigned.id,rec.treino_id);assert.equal(assigned.nome,'Treino TH-59');assert.equal(assigned.exercicios.length,rec.total_itens);
 // A decided recommendation reopened from the list has no actions either.
 await click(e('recomendacao-voltar'));
+assert.equal(e('recomendacoes-status-filter').value,'RASCUNHO');assert.equal(rows().length,0,'List opens filtered on drafts');
+await change('recomendacoes-status-filter','APROVADA');
 assert.equal(rows().length,1);assert.match(rows()[0].textContent,/Bruna.*Aprovada/);assert.equal(rowButton(0).textContent,'Ver');
 await click(rowButton(0));assert.equal(e('recomendacao-decisao').hidden,true);assert.equal(e('recomendacao-itens').querySelectorAll('button').length,0);
 assert(!calls.slice(-3).some(call=>call.path==='/api/exercicios'),'No catalog read outside RASCUNHO');
@@ -278,12 +300,18 @@ await click(e('recomendacao-aprovar'));await click(e('recomendacao-aprovar'));
 assert.equal(writes().at(-1).path,`/api/recomendacoes/${ana.id}/aprovar`);
 assert.equal(e('recomendacao-feedback').textContent,'Esta recomendação já foi aprovada ou rejeitada, possivelmente por outra pessoa. Os dados foram atualizados.');
 assert.equal(e('recomendacao-status-badge').textContent,'Rejeitada');
-assert.match(e('recomendacao-resumo').textContent,/Motivo da rejeiçãoDecidido pelo gestor/);
+assert.equal(e('recomendacao-motivo-alerta').hidden,false);assert.equal(e('recomendacao-motivo-alerta').textContent,'Motivo da rejeição: Decidido pelo gestor');
+assert.doesNotMatch(e('recomendacao-resumo').textContent,/Motivo/);
+assert.match(e('recomendacao-resumo').textContent,/Criada porVocê em \d{2}\/\d{2}\/\d{4} \d{2}:\d{2} UTC/);
+assert.match(e('recomendacao-resumo').textContent,/Rejeitada porOutro usuário em \d{2}\/\d{2}\/\d{4}/);
+assert(!calls.some(call=>call.path.startsWith('/api/usuarios')),'INSTRUTOR never reads accounts');
 assert.equal(e('recomendacao-decisao').hidden,true);assert.equal(e('recomendacao-itens').querySelectorAll('button').length,0);
 await click(e('recomendacao-voltar'));
 
 // 12. New restriction after the draft blocks the approval (real 400); then reject with a reason.
-await generate(BRUNA,'1','2',['Peitoral']);
+await generate(BRUNA,'1','3',['Peitoral']);
+// Only two active Peitoral exercises for three per day: the day is flagged as incomplete.
+assert.equal(cards().length,2);assert.deepEqual(incompleteNotices(),['Poucos exercícios cadastrados para os grupos deste dia.']);
 const [third]=(await direct('INSTRUTOR','GET','/api/recomendacoes?status=RASCUNHO')).value;
 assert(cards().every(card=>!card.textContent.includes('restrição ativa')));
 assert.equal((await direct('ADMIN','POST',`/api/alunos/${BRUNA}/restricoes`,{categoria:'condicao',grupo_muscular:'Peitoral'})).status,201);
@@ -303,10 +331,11 @@ assert.equal(e('recomendacao-rejeitar').textContent,'Confirmar rejeição');awai
 bodies.rejeitar=writes().at(-1).body;
 assert.deepEqual(writes().at(-1),{path:`/api/recomendacoes/${third.id}/rejeitar`,method:'POST',body:'{"motivo":"Restrição nova no peitoral"}'});
 assert.equal(e('recomendacao-feedback').textContent,'Recomendação rejeitada. Nenhum treino foi criado.');
-assert.match(e('recomendacao-resumo').textContent,/Motivo da rejeiçãoRestrição nova no peitoral/);
+assert.equal(e('recomendacao-motivo-alerta').textContent,'Motivo da rejeição: Restrição nova no peitoral');
 await click(e('recomendacao-voltar'));
 
 // 13. List: newest first, status filter on the client.
+await change('recomendacoes-status-filter','');
 assert.deepEqual(rows().map(row=>row.querySelectorAll('span')[3].textContent),['Rejeitada','Rejeitada','Aprovada']);
 assert.equal(e('recomendacoes-count').textContent,'3 recomendações');
 await change('recomendacoes-status-filter','APROVADA');assert.equal(rows().length,1);assert.equal(e('recomendacoes-count').textContent,'1 de 3 recomendações');
@@ -317,6 +346,38 @@ await change('recomendacoes-status-filter','');
 await generate('509','1','1');
 assert(e('recomendacoes').textContent.includes(ATTACK));assert.equal(e('recomendacoes').querySelectorAll('img').length,0);
 assert.equal(globalThis.th59,undefined);
+// TH-67: Excluir rascunho (DELETE /api/recomendacoes/{id}, TH-68). The first click only asks.
+const [xss]=(await direct('INSTRUTOR','GET','/api/recomendacoes?status=RASCUNHO')).value;
+const deletePath=`/api/recomendacoes/${xss.id}`;
+before=writes().length;await click(e('recomendacao-excluir'));
+assert.equal(writes().length,before,'First click only asks');assert.equal(e('recomendacao-excluir').textContent,'Confirmar exclusão');
+assert.match(e('recomendacao-decisao-feedback').textContent,/Confirmar exclusão/);
+// Real server of this build (route not merged yet): 404/405 means the route is missing.
+await click(e('recomendacao-excluir'));
+assert.deepEqual(writes().at(-1),{path:deletePath,method:'DELETE',body:null});
+assert(e('recomendacao-decisao-feedback').textContent==='Exclusão indisponível nesta versão do servidor.'
+  ||e('recomendacao-feedback').textContent==='Exclusão indisponível nesta versão do servidor.',`missing route: ${e('recomendacao-feedback').textContent}`);
+assert.equal(e('recomendacao-status-badge').textContent,'Rascunho');assert.equal((await server(xss.id)).status,'RASCUNHO');
+// Simulated TH-68 answers.
+const deleting=(status)=>({match:(path,method)=>method==='DELETE'&&path===deletePath,status,once:true});
+for(const [status,where,message] of [[405,'recomendacao-decisao-feedback','Exclusão indisponível nesta versão do servidor.'],
+  [404,'recomendacao-feedback','Exclusão indisponível nesta versão do servidor.'],
+  [409,'recomendacao-feedback','Esta recomendação já foi aprovada ou rejeitada, possivelmente por outra pessoa. Os dados foram atualizados.'],
+  [500,'recomendacao-feedback','Não foi possível confirmar o resultado da operação. Ela pode ter sido concluída. Confira os dados antes de tentar novamente.']]){
+  fail=deleting(status);await click(e('recomendacao-excluir'));await click(e('recomendacao-excluir'));
+  assert.equal(e(where).textContent,message,String(status));assert.equal(e('recomendacao-detalhe-panel').hidden,false);
+  assert(!e('recomendacoes').textContent.includes('private'));
+}
+// 404 for a draft that is no longer visible: the reload also answers 404.
+fail={match:path=>path===deletePath,status:404};await click(e('recomendacao-excluir'));await click(e('recomendacao-excluir'));
+assert.equal(e('recomendacao-feedback').textContent,'Recomendação não disponível: ela não existe ou o aluno não está mais vinculado a você.');
+fail=null;await module.openDetail(xss.id);await settle();
+// 204: back to the list with confirmation.
+fail={match:(path,method)=>method==='DELETE'&&path===deletePath,status:204,once:true};
+await click(e('recomendacao-excluir'));await click(e('recomendacao-excluir'));
+assert.equal(e('recomendacao-detalhe-panel').hidden,true);assert.equal(e('recomendacoes-panel').hidden,false);
+assert.equal(e('recomendacoes-feedback').textContent,'Rascunho excluído.');assert.equal(calls.at(-1).path,'/api/recomendacoes');
+fail=null;await click(rows().find(row=>row.textContent.includes(ATTACK)).querySelectorAll('button')[0]);
 await click(e('recomendacao-voltar'));
 
 // 15. Another instructor: only own linked students; another's recommendation is 404 on the screen too.
@@ -329,8 +390,15 @@ await click(e('recomendacao-voltar'));await click(e('create-recomendacao'));
 assert.deepEqual(alunoOptions(),[['','Selecione o aluno',false],['504','Caio',false]]);
 
 // 16. ADMIN: the existing student listing (TH-26 + TH-19) feeds the form; approval without name.
-await setup('ADMIN');
-assert.equal(rows().length,4,'ADMIN sees the whole academy');
+const admin=await setup('ADMIN');
+assert.equal(e('recomendacoes-count').textContent,'1 de 4 recomendações','Drafts first; the whole academy is counted');
+await change('recomendacoes-status-filter','');assert.equal(rows().length,4,'ADMIN sees the whole academy');
+// Authors resolved by name through /api/usuarios?academia_id= (TH-19 contract).
+await click(rows().find(row=>/Ana/.test(row.textContent)).querySelectorAll('button')[0]);
+assert(calls.some(call=>call.path===`/api/usuarios?academia_id=${admin.academiaId}`));
+assert.match(e('recomendacao-resumo').textContent,/Criada porInstrutor A em/);
+assert.match(e('recomendacao-resumo').textContent,/Rejeitada porAdmin \(você\) em/);
+await click(e('recomendacao-voltar'));
 await click(e('create-recomendacao'));
 assert(calls.some(call=>call.path==='/api/alunos')&&calls.some(call=>call.path.startsWith('/api/usuarios?academia_id=')));
 assert(!calls.some(call=>call.path==='/api/me/alunos'));

@@ -1,4 +1,4 @@
-import { ApiError, getJson, postJson, putJson, parseId } from './api.js';
+import { ApiError, getJson, postJson, putJson, parseId, videoLink } from './api.js';
 
 export const GRUPOS = ['Peitoral', 'Costas', 'Ombros', 'Bíceps', 'Tríceps', 'Antebraços',
   'Abdômen', 'Quadríceps', 'Posteriores de coxa', 'Glúteos', 'Panturrilhas'];
@@ -124,7 +124,10 @@ function cell(label, value) {
 
 function row(exercicio) {
   const tr = document.createElement('tr');
-  tr.append(cell('Nome', exercicio.nome));
+  const name = cell('Nome', exercicio.nome);
+  // TH-67: execution video search, also for INSTRUTOR (read-only catalog).
+  name.append(videoLink(exercicio.nome, 'btn btn-link px-0 d-block exercicio-video'));
+  tr.append(name);
   const description = cell('Descrição', exercicio.descricao || 'Sem descrição');
   const content = description.children[1];
   content.className = 'planos-description';
