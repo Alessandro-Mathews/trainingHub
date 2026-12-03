@@ -1,0 +1,66 @@
+{
+  "exercicios": [
+    {"nome": "Supino reto", "grupo_muscular": "Peitoral", "descricao": "Deitado no banco, empurre a barra do peito até estender os braços."},
+    {"nome": "Crucifixo com halteres", "grupo_muscular": "Peitoral", "descricao": "Deitado, abra e feche os braços em arco, com cotovelos levemente flexionados."},
+    {"nome": "Remada curvada", "grupo_muscular": "Costas", "descricao": "Tronco inclinado à frente, puxe a barra em direção ao abdômen."},
+    {"nome": "Puxada frontal", "grupo_muscular": "Costas", "descricao": "Sentado na polia, puxe a barra até a altura do peito."},
+    {"nome": "Desenvolvimento com halteres", "grupo_muscular": "Ombros", "descricao": "Sentado, empurre os halteres da altura dos ombros até acima da cabeça."},
+    {"nome": "Elevação lateral", "grupo_muscular": "Ombros", "descricao": "Em pé, eleve os halteres lateralmente até a altura dos ombros."},
+    {"nome": "Rosca direta", "grupo_muscular": "Bíceps", "descricao": "Em pé, flexione os cotovelos levando a barra até a altura dos ombros."},
+    {"nome": "Tríceps na polia", "grupo_muscular": "Tríceps", "descricao": "Em pé, estenda os cotovelos empurrando a barra da polia para baixo."},
+    {"nome": "Rosca de punho", "grupo_muscular": "Antebraços", "descricao": "Antebraços apoiados, flexione os punhos segurando a barra."},
+    {"nome": "Abdominal supra", "grupo_muscular": "Abdômen", "descricao": "Deitado, eleve o tronco contraindo o abdômen, sem puxar o pescoço."},
+    {"nome": "Prancha", "grupo_muscular": "Abdômen", "descricao": "Apoiado nos antebraços e pés, mantenha o corpo alinhado pelo tempo definido."},
+    {"nome": "Agachamento livre", "grupo_muscular": "Quadríceps", "descricao": "Com a barra nas costas, flexione os joelhos até as coxas ficarem paralelas ao chão."},
+    {"nome": "Cadeira extensora", "grupo_muscular": "Quadríceps", "descricao": "Sentado na máquina, estenda os joelhos até as pernas ficarem retas."},
+    {"nome": "Mesa flexora", "grupo_muscular": "Posteriores de coxa", "descricao": "Deitado de bruços, flexione os joelhos levando os calcanhares em direção ao glúteo."},
+    {"nome": "Elevação pélvica", "grupo_muscular": "Glúteos", "descricao": "Costas apoiadas no banco, eleve o quadril contraindo os glúteos."},
+    {"nome": "Panturrilha em pé", "grupo_muscular": "Panturrilhas", "descricao": "Em pé, eleve os calcanhares o máximo possível e desça devagar."}
+  ],
+  "planos": [
+    {"nome": "Mensal", "descricao": "Acesso livre por 30 dias.", "valor_centavos": 9990, "duracao_dias": 30},
+    {"nome": "Trimestral", "descricao": "Acesso livre por 90 dias.", "valor_centavos": 26970, "duracao_dias": 90},
+    {"nome": "Anual", "descricao": "Acesso livre por 365 dias.", "valor_centavos": 99900, "duracao_dias": 365}
+  ],
+  "treinos": [
+    {
+      "nome": "Treino A — Iniciante",
+      "descricao": "Treino de corpo inteiro para iniciantes. Lista simples, na ordem de execução.",
+      "exercicios": [
+        {"exercicio": "Supino reto", "series": 3, "repeticoes": 12, "descanso_segundos": 60, "ordem": 1},
+        {"exercicio": "Puxada frontal", "series": 3, "repeticoes": 12, "descanso_segundos": 60, "ordem": 2},
+        {"exercicio": "Agachamento livre", "series": 3, "repeticoes": 12, "descanso_segundos": 90, "ordem": 3},
+        {"exercicio": "Rosca direta", "series": 3, "repeticoes": 12, "descanso_segundos": 60, "ordem": 4},
+        {"exercicio": "Elevação pélvica", "series": 3, "repeticoes": 15, "descanso_segundos": 60, "ordem": 5},
+        {"exercicio": "Prancha", "series": 3, "repeticoes": 1, "descanso_segundos": 45, "ordem": 6}
+      ]
+    },
+    {
+      "nome": "Treino ABC — 3 dias",
+      "descricao": "Divisão em três dias (ordem = dia x 100 + posição): A empurrar, B puxar, C pernas e abdômen.",
+      "exercicios": [
+        {"exercicio": "Supino reto", "series": 4, "repeticoes": 10, "descanso_segundos": 90, "ordem": 101},
+        {"exercicio": "Crucifixo com halteres", "series": 3, "repeticoes": 12, "descanso_segundos": 60, "ordem": 102},
+        {"exercicio": "Desenvolvimento com halteres", "series": 4, "repeticoes": 10, "descanso_segundos": 90, "ordem": 103},
+        {"exercicio": "Elevação lateral", "series": 3, "repeticoes": 15, "descanso_segundos": 60, "ordem": 104},
+        {"exercicio": "Tríceps na polia", "series": 3, "repeticoes": 12, "descanso_segundos": 60, "ordem": 105},
+        {"exercicio": "Remada curvada", "series": 4, "repeticoes": 10, "descanso_segundos": 90, "ordem": 201},
+        {"exercicio": "Puxada frontal", "series": 4, "repeticoes": 10, "descanso_segundos": 90, "ordem": 202},
+        {"exercicio": "Rosca direta", "series": 3, "repeticoes": 12, "descanso_segundos": 60, "ordem": 203},
+        {"exercicio": "Rosca de punho", "series": 3, "repeticoes": 15, "descanso_segundos": 45, "ordem": 204},
+        {"exercicio": "Agachamento livre", "series": 4, "repeticoes": 10, "descanso_segundos": 120, "ordem": 301},
+        {"exercicio": "Cadeira extensora", "series": 3, "repeticoes": 12, "descanso_segundos": 60, "ordem": 302},
+        {"exercicio": "Mesa flexora", "series": 3, "repeticoes": 12, "descanso_segundos": 60, "ordem": 303},
+        {"exercicio": "Elevação pélvica", "series": 3, "repeticoes": 12, "descanso_segundos": 60, "ordem": 304},
+        {"exercicio": "Panturrilha em pé", "series": 4, "repeticoes": 15, "descanso_segundos": 45, "ordem": 305},
+        {"exercicio": "Abdominal supra", "series": 3, "repeticoes": 20, "descanso_segundos": 45, "ordem": 306}
+      ]
+    }
+  ],
+  "restricoes": [
+    {"aluno_email": "aluno@exemplo.com", "categoria": "lesao", "grupo_muscular": "Ombros", "descricao": "Evitar carga acima da cabeça."}
+  ],
+  "atribuicoes": [
+    {"aluno_email": "aluno@exemplo.com", "treino": "Treino A — Iniciante"}
+  ]
+}
