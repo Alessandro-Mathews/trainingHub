@@ -5,10 +5,11 @@ import { initInstrutores, visitInstrutores } from './instrutores.js';
 import { initPlanos, visitPlanos, leavePlanos } from './planos.js';
 import { initMatriculas, visitMatriculas, leaveMatriculas, resetMatriculas } from './matriculas.js';
 import { initExercicios, visitExercicios, leaveExercicios } from './exercicios.js';
+import { initTreinos, visitTreinos, leaveTreinos } from './treinos.js';
 import { initMinhasMatriculas, visitMinhasMatriculas, leaveMinhasMatriculas, resetMinhasMatriculas } from './minhas-matriculas.js';
 import { initMeuTreino, visitMeuTreino, leaveMeuTreino, resetMeuTreino } from './meu-treino.js';
 
-const administrativePages = ['dashboard', 'academias', 'alunos', 'instrutores', 'planos', 'matriculas', 'exercicios'];
+const administrativePages = ['dashboard', 'academias', 'alunos', 'instrutores', 'planos', 'matriculas', 'exercicios', 'treinos'];
 const studentPages = ['minhas-matriculas', 'meu-treino'];
 const pages = [...administrativePages, ...studentPages];
 let authContext = null;
@@ -28,7 +29,7 @@ function navigate(moveFocus = true) {
   }
   for (const item of document.querySelectorAll('.modules-label, .nav-item.unavailable')) item.hidden = student;
   for (const label of document.querySelectorAll('.admin-context')) label.textContent = student ? 'Área do aluno' : 'Painel administrativo';
-  const title = { dashboard: 'Dashboard', academias: 'Academias', alunos: 'Alunos', instrutores: 'Instrutores', planos: 'Planos', matriculas: 'Matrículas', exercicios: 'Exercícios', 'minhas-matriculas': 'Minhas matrículas', 'meu-treino': 'Meu treino' }[page];
+  const title = { dashboard: 'Dashboard', academias: 'Academias', alunos: 'Alunos', instrutores: 'Instrutores', planos: 'Planos', matriculas: 'Matrículas', exercicios: 'Exercícios', treinos: 'Treinos', 'minhas-matriculas': 'Minhas matrículas', 'meu-treino': 'Meu treino' }[page];
   document.getElementById('page-context').textContent = title;
   document.title = `${title} | TrainingHub`;
   const sidebar = document.getElementById('sidebar');
@@ -55,6 +56,8 @@ function navigate(moveFocus = true) {
     else leaveMatriculas();
     if (page === 'exercicios') visitExercicios();
     else leaveExercicios();
+    if (page === 'treinos') visitTreinos();
+    else leaveTreinos();
   }
 }
 
@@ -124,6 +127,7 @@ async function checkSession() {
       initPlanos(authContext);
       initMatriculas(authContext);
       initExercicios(authContext);
+      initTreinos(authContext);
     }
     sessionState.hidden = true;
     authenticatedApp.hidden = false;

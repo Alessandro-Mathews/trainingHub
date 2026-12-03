@@ -121,6 +121,8 @@ h2 { font-size: 1rem; font-weight: 600; line-height: 1.5; margin-bottom: 12px; }
 #minhas-matriculas .btn { min-height: 44px; white-space: normal; }
 #minhas-matriculas-feedback, #minhas-matriculas-error-message { overflow-wrap: anywhere; }
 #meu-treino .btn { min-height: 44px; white-space: normal; }
+#treinos .btn { min-height: 44px; white-space: normal; }
+#treinos-feedback, .treinos-feedback, #composicao-title, #composicao-info { overflow-wrap: anywhere; min-width: 0; }
 #meu-treino-name, #meu-treino-feedback, #meu-treino-error-message, .meu-treino-summary { overflow-wrap: anywhere; min-width: 0; }
 .meu-treino-summary { padding: 8px 24px 0; }
 .meu-treino-summary p { margin: 0 0 8px; font-size: .84rem; line-height: 1.6; }

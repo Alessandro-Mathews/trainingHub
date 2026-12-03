@@ -8,7 +8,10 @@ export class ApiError extends Error {
 }
 
 const idKeys = new Set(['id', 'academia_id', 'perfil_id', 'usuario_id', 'instrutor_id',
-  'aluno_id', 'plano_id', 'exercicio_id', 'userId', 'academiaId', 'perfilId']);
+  'aluno_id', 'plano_id', 'exercicio_id', 'treino_id', 'responsavel_instrutor_id',
+  'userId', 'academiaId', 'perfilId', 'instrutorId']);
+// ID fields that the contracts allow to be null in responses.
+const nullableIds = new Set(['instrutor_id', 'responsavel_instrutor_id', 'instrutorId']);
 
 export function parseId(value) {
   if (typeof value !== 'string' || !/^[1-9][0-9]*$/.test(value)) return null;
@@ -29,6 +32,8 @@ const exactFields = new Map([['valor_centavos', parseCentavos], ['duracao_dias',
   ['series', parseId], ['repeticoes', parseId], ['ordem', parseId], ['descanso_segundos', parseCentavos]]);
 // Exact fields that the contract also allows to be null (TH-45: descanso not defined).
 const nullableExact = new Set(['descanso_segundos']);
+// Fields that may be sent as null in request bodies (TH-44 PUT clears the responsible with null).
+const nullableBody = new Set(['descanso_segundos', 'responsavel_instrutor_id']);
 
 // Parse ID number tokens before Number can round them. Other primitives retain
 // JSON.parse semantics. This is a grammar parser, not a text replacement pass.
@@ -59,7 +64,7 @@ export function parseJson(text) {
       return match[0];
     }
     if (idKeys.has(key)) {
-      if (key === 'instrutor_id' && text.slice(at, at + 4) === 'null') { at += 4; return null; }
+      if (nullableIds.has(key) && text.slice(at, at + 4) === 'null') { at += 4; return null; }
       const match = /^[1-9][0-9]*/.exec(text.slice(at));
       if (!match || parseId(match[0]) === null) return fail();
       at += match[0].length;
@@ -109,7 +114,7 @@ export function serializeBody(dto) {
   if (!dto || Object.getPrototypeOf(dto) !== Object.prototype) throw new ApiError(400);
   return '{' + Object.entries(dto).map(([key, value]) => {
     let encoded;
-    if (nullableExact.has(key) && value === null) {
+    if (nullableBody.has(key) && value === null) {
       encoded = 'null';
     } else if (idKeys.has(key) || exactFields.has(key)) {
       encoded = (exactFields.get(key) || parseId)(value);
@@ -138,6 +143,7 @@ async function requestJson(path, method = 'GET', body) {
     throw new ApiError(0);
   }
   if (!response.ok) throw new ApiError(response.status);
+  if (response.status === 204) return null;
   try {
     return parseJson(await response.text());
   } catch (error) {
@@ -155,6 +161,10 @@ export function postJson(path, dto) {
 
 export function putJson(path, dto) {
   return requestJson(path, 'PUT', serializeBody(dto));
+}
+
+export function deleteJson(path) {
+  return requestJson(path, 'DELETE');
 }
 
 export function putWithoutBody(path) {

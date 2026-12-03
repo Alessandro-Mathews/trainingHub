@@ -44,6 +44,7 @@
         <a class="nav-item" href="#planos" data-page="planos"><span class="nav-symbol" aria-hidden="true">▤</span> Planos</a>
         <a class="nav-item" href="#matriculas" data-page="matriculas"><span class="nav-symbol" aria-hidden="true">▤</span> Matrículas</a>
         <a class="nav-item" href="#exercicios" data-page="exercicios"><span class="nav-symbol" aria-hidden="true">◇</span> Exercícios</a>
+        <a class="nav-item" href="#treinos" data-page="treinos"><span class="nav-symbol" aria-hidden="true">◇</span> Treinos</a>
         <span class="nav-item unavailable" aria-disabled="true"><span class="nav-symbol" aria-hidden="true">♙</span> Usuários <small>Em breve</small></span>
         <span class="nav-item unavailable" aria-disabled="true"><span class="nav-symbol" aria-hidden="true">◇</span> Perfis <small>Em breve</small></span>
       </nav>
@@ -181,6 +182,57 @@
             <table class="table planos-table align-middle mb-0"><caption class="visually-hidden">Exercícios: nome, descrição, grupo muscular, status e ações.</caption><thead><tr><th scope="col">Nome</th><th scope="col">Descrição</th><th scope="col">Grupo muscular</th><th scope="col">Status</th><th scope="col" id="exercicios-actions-header">Ações</th></tr></thead><tbody id="exercicios-rows"></tbody></table>
           </div>
           <div class="panel-footer">Exercícios inativos continuam nos treinos que já os utilizam</div>
+        </div>
+      </section>
+      <section id="treinos" aria-labelledby="treinos-title" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">GESTÃO</p><h1 id="treinos-title">Treinos</h1><p class="page-description">Monte os treinos da academia com os exercícios cadastrados.</p></div>
+          <div class="d-flex flex-wrap gap-2"><button class="btn btn-outline-secondary" id="refresh-treinos" type="button">Atualizar</button><button class="btn btn-primary" id="create-treino" type="button" disabled hidden>Novo treino</button></div>
+        </div>
+        <p id="treinos-feedback" role="status" aria-live="polite" tabindex="-1"></p>
+        <div class="panel mb-4" id="treino-form-panel" hidden>
+          <form id="treino-form" class="p-3" novalidate>
+            <h2 id="treino-form-title" class="h5">Novo treino</h2>
+            <div class="mb-3"><label class="form-label" for="treino-nome">Nome</label><input class="form-control" id="treino-nome" type="text" required autocomplete="off" aria-describedby="treino-form-feedback"></div>
+            <div class="mb-3"><label class="form-label" for="treino-descricao">Descrição (opcional)</label><textarea class="form-control" id="treino-descricao" rows="2"></textarea></div>
+            <div class="form-check mb-3" id="treino-ativo-group" hidden><input class="form-check-input" id="treino-ativo" type="checkbox"><label class="form-check-label" for="treino-ativo">Treino ativo</label></div>
+            <p id="treino-form-feedback" class="treinos-feedback" role="status" aria-live="polite" tabindex="-1"></p>
+            <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" id="treino-form-submit" type="submit">Criar treino</button><button class="btn btn-outline-secondary" id="treino-form-cancel" type="button">Cancelar</button></div>
+          </form>
+        </div>
+        <div class="panel" id="treinos-panel" aria-busy="false">
+          <div class="panel-heading"><h2>Treinos da academia</h2><span class="neutral-badge" id="treinos-count">Não consultado</span></div>
+          <div class="row g-3 px-3 pt-3" role="search" aria-label="Filtrar treinos">
+            <div class="col-12 col-md-6"><label class="form-label" for="treinos-search">Buscar por nome</label><input class="form-control" id="treinos-search" type="search" autocomplete="off"></div>
+            <div class="col-12 col-md-6"><label class="form-label" for="treinos-status-filter">Status</label><select class="form-select" id="treinos-status-filter"><option value="">Todos</option><option value="ativos">Ativos</option><option value="inativos">Inativos</option></select></div>
+          </div>
+          <div id="treinos-state" class="list-state" role="status" aria-live="polite"><p>Acesse esta seção para consultar os treinos.</p></div>
+          <div id="treinos-error" class="list-state" role="alert" hidden><h3 id="treinos-error-title">Não foi possível carregar os treinos.</h3><p id="treinos-error-message"></p><button class="btn btn-primary" id="retry-treinos" type="button">Tentar novamente</button></div>
+          <div id="treinos-table-container" class="table-responsive" role="region" aria-label="Lista de treinos" tabindex="0" hidden>
+            <table class="table planos-table align-middle mb-0"><caption class="visually-hidden">Treinos: nome, descrição, status e ações.</caption><thead><tr><th scope="col">Nome</th><th scope="col">Descrição</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead><tbody id="treinos-rows"></tbody></table>
+          </div>
+          <div class="panel-footer">Treinos inativos continuam consultáveis e editáveis</div>
+        </div>
+        <div class="panel" id="composicao-panel" aria-busy="false" hidden>
+          <div class="panel-heading"><h2 id="composicao-title" tabindex="-1">Composição</h2><span class="neutral-badge" id="composicao-count">Não consultado</span></div>
+          <div class="px-3 pt-3"><button class="btn btn-outline-secondary" id="composicao-voltar" type="button">← Voltar aos treinos</button><p id="composicao-info" class="meu-treino-assigned mt-2 mb-0"></p></div>
+          <p id="composicao-feedback" class="px-3 pt-3 treinos-feedback" role="status" aria-live="polite" tabindex="-1"></p>
+          <div id="composicao-items"></div>
+          <form id="item-form" class="p-3 border-top" novalidate hidden>
+            <h3 id="item-form-title" class="h6">Adicionar exercício</h3>
+            <div class="row g-3">
+              <div class="col-12 col-md-6"><label class="form-label" for="item-busca">Buscar exercício</label><input class="form-control" id="item-busca" type="search" autocomplete="off"></div>
+              <div class="col-12 col-md-6"><label class="form-label" for="item-grupo">Grupo muscular</label><select class="form-select" id="item-grupo"><option value="">Todos</option></select></div>
+              <div class="col-12"><label class="form-label" for="item-exercicio">Exercício</label><select class="form-select" id="item-exercicio" required aria-describedby="item-exercicio-help"></select><p class="form-text" id="item-exercicio-help"></p></div>
+              <div class="col-6 col-md-3"><label class="form-label" for="item-series">Séries</label><input class="form-control" id="item-series" type="number" min="1" step="1" inputmode="numeric" required></div>
+              <div class="col-6 col-md-3"><label class="form-label" for="item-repeticoes">Repetições</label><input class="form-control" id="item-repeticoes" type="number" min="1" step="1" inputmode="numeric" required></div>
+              <div class="col-6 col-md-3"><label class="form-label" for="item-descanso">Descanso (s, opcional)</label><input class="form-control" id="item-descanso" type="number" min="0" step="1" inputmode="numeric"></div>
+              <div class="col-6 col-md-3"><label class="form-label" for="item-ordem">Ordem</label><input class="form-control" id="item-ordem" type="number" min="1" step="1" inputmode="numeric" required></div>
+            </div>
+            <p id="item-form-feedback" class="treinos-feedback mt-3" role="status" aria-live="polite" tabindex="-1"></p>
+            <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" id="item-form-submit" type="submit">Adicionar ao treino</button><button class="btn btn-outline-secondary" id="item-form-cancel" type="button" hidden>Cancelar edição</button></div>
+          </form>
+          <div class="panel-footer">Ordem 101, 102… 201… indica divisão por dia (dia = ordem / 100)</div>
         </div>
       </section>
       <section id="minhas-matriculas" aria-labelledby="minhas-matriculas-title" hidden>
