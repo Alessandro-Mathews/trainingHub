@@ -444,6 +444,55 @@ def run():
                     assert sql("SELECT COUNT(*) FROM aluno_treino WHERE aluno_id=509") == [(1,)]
                     assert read(509)["treino"]["id"] in (31, 34)
 
+                    # TH-51: the live projection follows changes made only through the module APIs
+                    # (TH-43 catalog, TH-44 workout, TH-45 composition), without SQL writes.
+                    created = request("POST", "/api/exercicios", {"nome": "TH51 Agachamento",
+                        "grupo_muscular": "Quadríceps"}, 201)
+                    second = request("POST", "/api/exercicios", {"nome": "TH51 Remada",
+                        "descricao": "Catálogo API", "grupo_muscular": "Costas"}, 201, gestor)
+                    workout = request("POST", "/api/treinos", {"nome": "TH51 Treino API"}, 201, instructor)
+                    assert workout["responsavel_instrutor_id"] == 501 and workout["ativo"] is True
+                    composition = f"/api/treinos/{workout['id']}/exercicios"
+                    first_item = request("POST", composition, {"exercicio_id": created["id"], "series": 3,
+                        "repeticoes": 10, "descanso_segundos": 60, "ordem": 1}, 201, instructor)
+                    second_item = request("POST", composition, {"exercicio_id": second["id"], "series": 4,
+                        "repeticoes": 8, "ordem": 2}, 201, instructor)
+                    value = assign(508, workout["id"], instructor)["treino"]
+                    assert [(i["exercicio_id"], i["ordem"]) for i in value["exercicios"]] == \
+                        [(created["id"], 1), (second["id"], 2)]
+                    assert self_read(508, empty) == read(508, instructor)
+
+                    request("PUT", f"/api/treinos/{workout['id']}", {"nome": "TH51 Renomeado", "descricao": "Via API",
+                        "responsavel_instrutor_id": 501}, actor=instructor)
+                    request("PUT", f"{composition}/{first_item['id']}", {"exercicio_id": created["id"], "series": 5,
+                        "repeticoes": 5, "ordem": 3}, actor=instructor)
+                    request("PUT", f"/api/exercicios/{second['id']}/status", {"ativo": False}, actor=gestor)
+                    value = self_read(508, empty)["treino"]
+                    assert (value["nome"], value["descricao"], value["ativo"]) == ("TH51 Renomeado", "Via API", True)
+                    assert [(i["exercicio_id"], i["ativo"], i["series"], i["descanso_segundos"], i["ordem"])
+                            for i in value["exercicios"]] == [(second["id"], False, 4, None, 2), (created["id"], True, 5, None, 3)]
+                    # The inactive exercise stays in the workout but cannot enter a new association (TH-45).
+                    request("POST", composition, {"exercicio_id": second["id"], "series": 1, "repeticoes": 1,
+                        "ordem": 9}, 400, instructor)
+
+                    removal = urllib.request.Request(f"{base}{composition}/{second_item['id']}", method="DELETE")
+                    with instructor.open(removal, timeout=20) as response:
+                        assert response.code == 204 and response.read() == b""
+                    checked += 1
+                    assert [i["exercicio_id"] for i in self_read(508, empty)["treino"]["exercicios"]] == [created["id"]]
+
+                    # Workout inactivated through its status API: readable and repeatable, never a new target.
+                    request("PUT", f"/api/treinos/{workout['id']}/status", {"ativo": False}, actor=instructor)
+                    assert self_read(508, empty)["treino"]["ativo"] is False
+                    assert assign(508, workout["id"], instructor)["treino"]["ativo"] is False
+                    request("PUT", path(503), {"treino_id": workout["id"]}, 400, instructor)
+                    request("PUT", f"/api/treinos/{workout['id']}/status", {"ativo": True}, actor=instructor)
+                    request("PUT", f"/api/exercicios/{second['id']}/status", {"ativo": True}, actor=gestor)
+                    # Another tenant never sees the workout or the assignment created above.
+                    request("GET", path(508), expected=404, actor=admin_b)
+                    request("GET", f"/api/treinos/{workout['id']}", expected=404, actor=admin_b)
+                    request("PUT", path(703), {"treino_id": workout["id"]}, 404, admin_b)
+
                     # An unexpected persistence failure must not become a generic 409.
                     sql("CREATE TRIGGER unexpected_not_null AFTER UPDATE ON aluno_treino "
                         "WHEN NEW.aluno_id=503 BEGIN UPDATE aluno_treino SET atribuido_em=NULL WHERE id=NEW.id; END")
@@ -492,7 +541,8 @@ def run():
         after = hashlib.sha256(development.read_bytes()).digest() if development.exists() else None
         assert before == after, "Development database changed"
     print(f"TH-46 passed: {checked} HTTP checks; incremental 001-012, current assignment, all roles, "
-          "student link/workout ownership, idempotence/timestamps, live ordered composition, exact int64, "
+          "student link/workout ownership, idempotence/timestamps, live ordered composition (also through the "
+          "TH-43/44/45 APIs only, TH-51), exact int64, "
           "strict HTTP, UNIQUE/FK/RESTRICT, concurrent assignment and isolated SQLite. Development DB unchanged.")
 
 
