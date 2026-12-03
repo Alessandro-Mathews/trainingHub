@@ -242,6 +242,7 @@ async function setupApp(role,hash){
     .replace("'./planos.js'",JSON.stringify(stub(['initPlanos','visitPlanos','leavePlanos'])))
     .replace("'./matriculas.js'",JSON.stringify(stub(['initMatriculas','visitMatriculas','leaveMatriculas','resetMatriculas'])))
     .replace("'./exercicios.js'",JSON.stringify(stub(['initExercicios','visitExercicios','leaveExercicios'])))
+    .replace("'./treinos.js'",JSON.stringify(stub(['initTreinos','visitTreinos','leaveTreinos'])))
     .replace("'./minhas-matriculas.js'",JSON.stringify(stub(['initMinhasMatriculas','visitMinhasMatriculas','leaveMinhasMatriculas','resetMinhasMatriculas'])));
   await import(dataURL(app+'\n// app '+sequence++));await tick();
   return {events,order};

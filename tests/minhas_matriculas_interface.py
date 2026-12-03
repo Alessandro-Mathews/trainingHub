@@ -235,6 +235,7 @@ async function setupApp(role,hash='',holdSelf=false){
     .replace("'./matriculas.js'",JSON.stringify(stubModule(['initMatriculas','visitMatriculas','leaveMatriculas','resetMatriculas'])))
     .replace("'./exercicios.js'",JSON.stringify(stubModule(['initExercicios','visitExercicios','leaveExercicios'])))
     .replace("'./meu-treino.js'",JSON.stringify(stubModule(['initMeuTreino','visitMeuTreino','leaveMeuTreino','resetMeuTreino'])))
+    .replace("'./treinos.js'",JSON.stringify(stubModule(['initTreinos','visitTreinos','leaveTreinos'])))
     .replace("'./minhas-matriculas.js'",JSON.stringify(wrappedSelf));
   await import(dataURL(app+'\n// app '+sequence++));
   assert.deepEqual(order,['/api/auth/me'],'No resource reads before authentication');

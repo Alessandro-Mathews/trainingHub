@@ -293,6 +293,7 @@ for(const role of ['ADMIN','GESTOR','INSTRUTOR','ALUNO']){
   const app=(await readFile('public/js/app.js','utf8')).replace("'./api.js'",JSON.stringify(apiURL))
     .replace("'./exercicios.js'",JSON.stringify(moduleURL()))
     .replace("'./meu-treino.js'",JSON.stringify(stub(['initMeuTreino','visitMeuTreino','leaveMeuTreino','resetMeuTreino'])))
+    .replace("'./treinos.js'",JSON.stringify(stub(['initTreinos','visitTreinos','leaveTreinos'])))
     .replace("'./academias.js'",JSON.stringify(stub(['loadAcademias'])))
     .replace("'./alunos.js'",JSON.stringify(stub(['initAlunos','visitAlunos'])))
     .replace("'./instrutores.js'",JSON.stringify(stub(['initInstrutores','visitInstrutores'])))
