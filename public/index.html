@@ -45,6 +45,7 @@
         <a class="nav-item" href="#matriculas" data-page="matriculas"><span class="nav-symbol" aria-hidden="true">▤</span> Matrículas</a>
         <a class="nav-item" href="#exercicios" data-page="exercicios"><span class="nav-symbol" aria-hidden="true">◇</span> Exercícios</a>
         <a class="nav-item" href="#treinos" data-page="treinos"><span class="nav-symbol" aria-hidden="true">◇</span> Treinos</a>
+        <a class="nav-item" href="#recomendacoes" data-page="recomendacoes"><span class="nav-symbol" aria-hidden="true">◇</span> Recomendações</a>
         <span class="nav-item unavailable" aria-disabled="true"><span class="nav-symbol" aria-hidden="true">♙</span> Usuários <small>Em breve</small></span>
         <span class="nav-item unavailable" aria-disabled="true"><span class="nav-symbol" aria-hidden="true">◇</span> Perfis <small>Em breve</small></span>
       </nav>
@@ -233,6 +234,69 @@
             <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" id="item-form-submit" type="submit">Adicionar ao treino</button><button class="btn btn-outline-secondary" id="item-form-cancel" type="button" hidden>Cancelar edição</button></div>
           </form>
           <div class="panel-footer">Ordem 101, 102… 201… indica divisão por dia (dia = ordem / 100)</div>
+        </div>
+      </section>
+      <section id="recomendacoes" aria-labelledby="recomendacoes-title" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">GESTÃO</p><h1 id="recomendacoes-title">Recomendações</h1><p class="page-description">Gere, revise e aprove os treinos recomendados pelo sistema para os alunos.</p></div>
+          <div class="d-flex flex-wrap gap-2"><button class="btn btn-outline-secondary" id="refresh-recomendacoes" type="button">Atualizar</button><button class="btn btn-primary" id="create-recomendacao" type="button" disabled hidden>Nova recomendação</button></div>
+        </div>
+        <p id="recomendacoes-feedback" role="status" aria-live="polite" tabindex="-1"></p>
+        <div class="panel mb-4" id="recomendacao-form-panel" hidden>
+          <form id="recomendacao-form" class="p-3" novalidate>
+            <h2 class="h5">Nova recomendação</h2>
+            <div class="row g-3">
+              <div class="col-12"><label class="form-label" for="recomendacao-aluno">Aluno</label><select class="form-select" id="recomendacao-aluno" required aria-describedby="recomendacao-aluno-help"></select><p class="form-text" id="recomendacao-aluno-help" role="status" aria-live="polite"></p></div>
+              <div class="col-6"><label class="form-label" for="recomendacao-dias">Dias por semana (1 a 6)</label><input class="form-control" id="recomendacao-dias" type="number" min="1" max="6" step="1" inputmode="numeric" value="3" required></div>
+              <div class="col-6"><label class="form-label" for="recomendacao-exercicios">Exercícios por dia (1 a 10)</label><input class="form-control" id="recomendacao-exercicios" type="number" min="1" max="10" step="1" inputmode="numeric" value="4" required></div>
+              <div class="col-12"><fieldset><legend class="form-label fs-6">Grupos-alvo (opcional; nenhum marcado = todos)</legend><div id="recomendacao-grupos-list" class="recomendacao-grupos"></div></fieldset></div>
+            </div>
+            <p id="recomendacao-form-feedback" class="treinos-feedback mt-3" role="status" aria-live="polite" tabindex="-1"></p>
+            <div id="recomendacao-resultado" class="alert alert-warning recomendacao-text" role="alert" hidden></div>
+            <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" id="recomendacao-form-submit" type="submit">Gerar rascunho</button><button class="btn btn-outline-secondary" id="recomendacao-form-cancel" type="button">Cancelar</button></div>
+          </form>
+        </div>
+        <div class="panel" id="recomendacoes-panel" aria-busy="false">
+          <div class="panel-heading"><h2>Recomendações</h2><span class="neutral-badge" id="recomendacoes-count">Não consultado</span></div>
+          <div class="row g-3 px-3 pt-3" role="search" aria-label="Filtrar recomendações">
+            <div class="col-12 col-md-6"><label class="form-label" for="recomendacoes-status-filter">Status</label><select class="form-select" id="recomendacoes-status-filter"><option value="">Todos</option><option value="RASCUNHO">Rascunho</option><option value="APROVADA">Aprovada</option><option value="REJEITADA">Rejeitada</option></select></div>
+          </div>
+          <div id="recomendacoes-state" class="list-state" role="status" aria-live="polite"><p>Acesse esta seção para consultar as recomendações.</p></div>
+          <div id="recomendacoes-error" class="list-state" role="alert" hidden><h3 id="recomendacoes-error-title">Não foi possível carregar as recomendações.</h3><p id="recomendacoes-error-message"></p><button class="btn btn-primary" id="retry-recomendacoes" type="button">Tentar novamente</button></div>
+          <div id="recomendacoes-table-container" class="table-responsive" role="region" aria-label="Lista de recomendações" tabindex="0" hidden>
+            <table class="table planos-table align-middle mb-0"><caption class="visually-hidden">Recomendações: aluno, status, pontuação, data e ações.</caption><thead><tr><th scope="col">Aluno</th><th scope="col">Status</th><th scope="col">Pontuação</th><th scope="col">Criada em</th><th scope="col">Ações</th></tr></thead><tbody id="recomendacoes-rows"></tbody></table>
+          </div>
+          <div class="panel-footer">Mais recentes primeiro · Datas em UTC · Instrutores veem só os alunos vinculados</div>
+        </div>
+        <div class="panel" id="recomendacao-detalhe-panel" aria-busy="false" hidden>
+          <div class="panel-heading"><h2 id="recomendacao-titulo" tabindex="-1">Recomendação</h2><span class="neutral-badge" id="recomendacao-status-badge">Consultando</span></div>
+          <div class="px-3 pt-3"><button class="btn btn-outline-secondary" id="recomendacao-voltar" type="button">← Voltar às recomendações</button></div>
+          <p id="recomendacao-feedback" class="px-3 pt-3 treinos-feedback" role="status" aria-live="polite" tabindex="-1"></p>
+          <dl id="recomendacao-resumo" class="recomendacao-resumo"></dl>
+          <p id="recomendacao-aviso" class="alert alert-warning mx-3 recomendacao-text" hidden></p>
+          <p id="recomendacao-restricoes" class="px-3 recomendacao-text" hidden></p>
+          <div id="recomendacao-itens"></div>
+          <form id="rec-item-form" class="p-3 border-top" novalidate hidden>
+            <h3 id="rec-item-title" class="h6">Ajustar exercício</h3>
+            <div class="row g-3">
+              <div class="col-12 col-md-8"><label class="form-label" for="rec-item-exercicio">Exercício</label><select class="form-select" id="rec-item-exercicio" required aria-describedby="rec-item-exercicio-help"></select><p class="form-text" id="rec-item-exercicio-help"></p></div>
+              <div class="col-12 col-md-4"><label class="form-label" for="rec-item-dia">Dia</label><select class="form-select" id="rec-item-dia"></select></div>
+              <div class="col-6 col-md-4"><label class="form-label" for="rec-item-series">Séries</label><input class="form-control" id="rec-item-series" type="number" min="1" step="1" inputmode="numeric" required></div>
+              <div class="col-6 col-md-4"><label class="form-label" for="rec-item-repeticoes">Repetições</label><input class="form-control" id="rec-item-repeticoes" type="number" min="1" step="1" inputmode="numeric" required></div>
+              <div class="col-12 col-md-4"><label class="form-label" for="rec-item-descanso">Descanso (s, opcional)</label><input class="form-control" id="rec-item-descanso" type="number" min="0" step="1" inputmode="numeric"></div>
+            </div>
+            <p id="rec-item-feedback" class="treinos-feedback mt-3" role="status" aria-live="polite" tabindex="-1"></p>
+            <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" id="rec-item-submit" type="submit">Salvar ajuste</button><button class="btn btn-outline-secondary" id="rec-item-cancel" type="button">Cancelar</button></div>
+          </form>
+          <div id="recomendacao-decisao" class="p-3 border-top" hidden>
+            <h3 class="h6">Decisão</h3>
+            <div class="row g-3">
+              <div class="col-12 col-md-6"><label class="form-label" for="recomendacao-nome">Nome do treino (opcional)</label><input class="form-control" id="recomendacao-nome" type="text" autocomplete="off" aria-describedby="recomendacao-aprovar-help"><p class="form-text" id="recomendacao-aprovar-help"></p><button class="btn btn-primary mt-2" id="recomendacao-aprovar" type="button">Aprovar</button></div>
+              <div class="col-12 col-md-6"><label class="form-label" for="recomendacao-motivo">Motivo da rejeição (opcional, até 1000 caracteres)</label><textarea class="form-control" id="recomendacao-motivo" rows="2"></textarea><button class="btn btn-outline-danger mt-2" id="recomendacao-rejeitar" type="button">Rejeitar</button></div>
+            </div>
+            <p id="recomendacao-decisao-feedback" class="treinos-feedback mt-3" role="status" aria-live="polite" tabindex="-1"></p>
+          </div>
+          <div class="panel-footer">Dia = ordem / 100 · Só rascunhos podem ser ajustados, aprovados ou rejeitados</div>
         </div>
       </section>
       <section id="minhas-matriculas" aria-labelledby="minhas-matriculas-title" hidden>

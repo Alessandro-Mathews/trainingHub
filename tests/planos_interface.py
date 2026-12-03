@@ -431,6 +431,7 @@ for(const status of [200,401,403]){
     .replace("'./exercicios.js'",JSON.stringify('data:text/javascript,export function initExercicios(){};export function visitExercicios(){};export function leaveExercicios(){}'))
     .replace("'./meu-treino.js'",JSON.stringify('data:text/javascript,export function initMeuTreino(){};export function visitMeuTreino(){};export function leaveMeuTreino(){};export function resetMeuTreino(){}'))
     .replace("'./treinos.js'",JSON.stringify('data:text/javascript,export function initTreinos(){};export function visitTreinos(){};export function leaveTreinos(){}'))
+    .replace("'./recomendacoes.js'",JSON.stringify('data:text/javascript,export function initRecomendacoes(){};export function visitRecomendacoes(){};export function leaveRecomendacoes(){}'))
     .replace("'./academias.js'",JSON.stringify('data:text/javascript,export function loadAcademias(){}'));
   await import('data:text/javascript;base64,'+Buffer.from(app+'\n// '+sequence++).toString('base64'));
   assert.deepEqual(order,['/api/auth/me']);releaseAuth();await tick();

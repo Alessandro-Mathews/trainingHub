@@ -207,6 +207,8 @@ async function pageModule(name, replaceAcademias = false) {
     text = text.replace("'./meu-treino.js'", JSON.stringify(meuTreinoStub));
     const treinosStub = 'data:text/javascript,export function initTreinos(){};export function visitTreinos(){};export function leaveTreinos(){}';
     text = text.replace("'./treinos.js'", JSON.stringify(treinosStub));
+    const recomendacoesStub = 'data:text/javascript,export function initRecomendacoes(){};export function visitRecomendacoes(){};export function leaveRecomendacoes(){}';
+    text = text.replace("'./recomendacoes.js'", JSON.stringify(recomendacoesStub));
   }
   return import('data:text/javascript;base64,' + Buffer.from(text).toString('base64') + '#' + pageSequence++);
 }
