@@ -329,6 +329,13 @@
           </div>
           <div class="panel-footer">Treino atual definido pela academia · Data e horário em UTC</div>
         </div>
+        <div id="descanso-timer" class="descanso-timer" role="region" aria-labelledby="descanso-timer-title" hidden>
+          <div class="descanso-timer-heading"><h2 id="descanso-timer-title">Descanso</h2><p id="descanso-timer-exercicio"></p></div>
+          <p id="descanso-timer-display" class="descanso-timer-display" role="timer" aria-atomic="true">00:00</p>
+          <p id="descanso-timer-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
+          <p id="descanso-timer-alert" class="descanso-timer-alert" role="alert"></p>
+          <div class="descanso-timer-actions"><button class="btn btn-primary" id="descanso-timer-toggle" type="button">Pausar</button><button class="btn btn-outline-secondary" id="descanso-timer-restart" type="button">Reiniciar</button><button class="btn btn-outline-secondary" id="descanso-timer-close" type="button">Fechar</button></div>
+        </div>
       </section>
       <footer class="content-footer"><span>TrainingHub</span><span>Sua evolução em um só lugar</span></footer>
       <noscript><p class="alert alert-warning">Ative o JavaScript para navegar e consultar os dados do TrainingHub.</p></noscript>
