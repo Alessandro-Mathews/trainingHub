@@ -102,6 +102,7 @@ jobs:
           python tests/matriculas_interface.py
           python tests/minhas_matriculas_interface.py
           python tests/exercicios_interface.py
+          python tests/meu_treino_interface.py
           python tests/usuario_integration.py
           python tests/perfil_integration.py
           python tests/auth_integration.py

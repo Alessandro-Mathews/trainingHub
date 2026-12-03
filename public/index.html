@@ -37,6 +37,7 @@
         <a class="nav-item active" href="#dashboard" data-page="dashboard" aria-current="page"><span class="nav-symbol" aria-hidden="true">▦</span> Dashboard</a>
         <a class="nav-item" href="#academias" data-page="academias"><span class="nav-symbol" aria-hidden="true">▤</span> Academias</a>
         <a class="nav-item" href="#minhas-matriculas" data-page="minhas-matriculas" hidden><span class="nav-symbol" aria-hidden="true">▤</span> Minhas matrículas</a>
+        <a class="nav-item" href="#meu-treino" data-page="meu-treino" hidden><span class="nav-symbol" aria-hidden="true">◇</span> Meu treino</a>
         <p class="nav-label modules-label">ADMINISTRAÇÃO</p>
         <a class="nav-item" href="#alunos" data-page="alunos"><span class="nav-symbol" aria-hidden="true">♙</span> Alunos</a>
         <a class="nav-item" href="#instrutores" data-page="instrutores"><span class="nav-symbol" aria-hidden="true">♙</span> Instrutores</a>
@@ -194,6 +195,23 @@
           <div id="minhas-matriculas-error" class="list-state" role="alert" hidden><h3 id="minhas-matriculas-error-title">Não foi possível carregar suas matrículas.</h3><p id="minhas-matriculas-error-message"></p><button class="btn btn-primary" id="retry-minhas-matriculas" type="button">Tentar novamente</button></div>
           <ul id="minhas-matriculas-list" class="minhas-matriculas-grid" aria-label="Histórico das minhas matrículas" hidden></ul>
           <div class="panel-footer">Dados contratados preservados · Datas e horários em UTC · Situação informada pelo servidor</div>
+        </div>
+      </section>
+      <section id="meu-treino" aria-labelledby="meu-treino-title" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">ÁREA DO ALUNO</p><h1 id="meu-treino-title">Meu treino</h1><p class="page-description">Consulte seu treino atual, os exercícios e a ordem de execução.</p></div>
+          <button class="btn btn-outline-secondary" id="refresh-meu-treino" type="button">Atualizar</button>
+        </div>
+        <div class="panel" id="meu-treino-panel" aria-busy="false">
+          <div class="panel-heading"><h2 id="meu-treino-name">Seu treino atual</h2><span class="neutral-badge" id="meu-treino-count">Não consultado</span></div>
+          <p id="meu-treino-feedback" class="px-3 pt-3" role="status" aria-live="polite" tabindex="-1"></p>
+          <div id="meu-treino-state" class="list-state" role="status" aria-live="polite"><p>Seu treino será consultado ao abrir esta área.</p></div>
+          <div id="meu-treino-error" class="list-state" role="alert" hidden><h3 id="meu-treino-error-title">Não foi possível carregar seu treino.</h3><p id="meu-treino-error-message"></p><button class="btn btn-primary" id="retry-meu-treino" type="button">Tentar novamente</button></div>
+          <div id="meu-treino-content" hidden>
+            <div id="meu-treino-summary" class="meu-treino-summary"></div>
+            <div id="meu-treino-exercicios"></div>
+          </div>
+          <div class="panel-footer">Treino atual definido pela academia · Data e horário em UTC</div>
         </div>
       </section>
       <footer class="content-footer"><span>TrainingHub</span><span>Sua evolução em um só lugar</span></footer>

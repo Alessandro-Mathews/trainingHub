@@ -120,6 +120,14 @@ h2 { font-size: 1rem; font-weight: 600; line-height: 1.5; margin-bottom: 12px; }
 .minha-matricula-card dd { margin: 3px 0 0; font-size: .84rem; line-height: 1.6; }
 #minhas-matriculas .btn { min-height: 44px; white-space: normal; }
 #minhas-matriculas-feedback, #minhas-matriculas-error-message { overflow-wrap: anywhere; }
+#meu-treino .btn { min-height: 44px; white-space: normal; }
+#meu-treino-name, #meu-treino-feedback, #meu-treino-error-message, .meu-treino-summary { overflow-wrap: anywhere; min-width: 0; }
+.meu-treino-summary { padding: 8px 24px 0; }
+.meu-treino-summary p { margin: 0 0 8px; font-size: .84rem; line-height: 1.6; }
+.meu-treino-day h3 { margin: 0; padding: 20px 24px 0; font-size: 1rem; }
+.meu-treino-card h3, .meu-treino-card h4 { font-size: 1.05rem; line-height: 1.5; margin: 10px 0 0; }
+.meu-treino-description { margin: 8px 0 0; font-size: .84rem; line-height: 1.6; color: var(--th-secondary-text); white-space: pre-line; }
+.meu-treino-notice { margin: 8px 0 0; font-size: .78rem; color: var(--th-secondary-text); font-style: italic; }
 .panel-footer { padding: 14px 24px; border-top: 1px solid var(--th-light); color: var(--th-secondary-text); font-size: .67rem; }
 .content-footer { display: flex; justify-content: space-between; gap: 16px; color: var(--th-secondary-text); font-size: .65rem; margin-top: 42px; padding-top: 20px; border-top: 1px solid var(--th-light); }
 .content-footer span:first-child { font-weight: 600; }
@@ -172,6 +180,8 @@ h2 { font-size: 1rem; font-weight: 600; line-height: 1.5; margin-bottom: 12px; }
   #matriculas-uncertain .btn { white-space: normal; }
   .minhas-matriculas-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; }
   .minha-matricula-card { padding: 18px; }
+  .meu-treino-summary { padding: 8px 16px 0; }
+  .meu-treino-day h3 { padding: 16px 16px 0; }
   .content-footer { flex-direction: column; gap: 6px; }
 }
 

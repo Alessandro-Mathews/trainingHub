@@ -203,6 +203,8 @@ async function pageModule(name, replaceAcademias = false) {
     text = text.replace("'./minhas-matriculas.js'", JSON.stringify(selfStub));
     const exerciciosStub = 'data:text/javascript,export function initExercicios(){};export function visitExercicios(){};export function leaveExercicios(){}';
     text = text.replace("'./exercicios.js'", JSON.stringify(exerciciosStub));
+    const meuTreinoStub = 'data:text/javascript,export function initMeuTreino(){};export function visitMeuTreino(){};export function leaveMeuTreino(){};export function resetMeuTreino(){}';
+    text = text.replace("'./meu-treino.js'", JSON.stringify(meuTreinoStub));
   }
   return import('data:text/javascript;base64,' + Buffer.from(text).toString('base64') + '#' + pageSequence++);
 }

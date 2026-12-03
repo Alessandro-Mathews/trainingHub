@@ -6,19 +6,21 @@ import { initPlanos, visitPlanos, leavePlanos } from './planos.js';
 import { initMatriculas, visitMatriculas, leaveMatriculas, resetMatriculas } from './matriculas.js';
 import { initExercicios, visitExercicios, leaveExercicios } from './exercicios.js';
 import { initMinhasMatriculas, visitMinhasMatriculas, leaveMinhasMatriculas, resetMinhasMatriculas } from './minhas-matriculas.js';
+import { initMeuTreino, visitMeuTreino, leaveMeuTreino, resetMeuTreino } from './meu-treino.js';
 
 const administrativePages = ['dashboard', 'academias', 'alunos', 'instrutores', 'planos', 'matriculas', 'exercicios'];
-const pages = [...administrativePages, 'minhas-matriculas'];
+const studentPages = ['minhas-matriculas', 'meu-treino'];
+const pages = [...administrativePages, ...studentPages];
 let authContext = null;
 
 function navigate(moveFocus = true) {
   const requested = location.hash.slice(1);
   const student = authContext?.role === 'ALUNO';
-  const available = student ? ['minhas-matriculas'] : administrativePages;
+  const available = student ? studentPages : administrativePages;
   const page = available.includes(requested) ? requested : student ? 'minhas-matriculas' : 'dashboard';
   for (const name of pages) document.getElementById(name).hidden = name !== page;
   for (const link of document.querySelectorAll('[data-page]')) {
-    link.hidden = student ? link.dataset.page !== 'minhas-matriculas' : link.dataset.page === 'minhas-matriculas';
+    link.hidden = student !== studentPages.includes(link.dataset.page);
     const active = link.dataset.page === page;
     link.classList.toggle('active', active);
     if (active) link.setAttribute('aria-current', 'page');
@@ -26,7 +28,7 @@ function navigate(moveFocus = true) {
   }
   for (const item of document.querySelectorAll('.modules-label, .nav-item.unavailable')) item.hidden = student;
   for (const label of document.querySelectorAll('.admin-context')) label.textContent = student ? 'Área do aluno' : 'Painel administrativo';
-  const title = { dashboard: 'Dashboard', academias: 'Academias', alunos: 'Alunos', instrutores: 'Instrutores', planos: 'Planos', matriculas: 'Matrículas', exercicios: 'Exercícios', 'minhas-matriculas': 'Minhas matrículas' }[page];
+  const title = { dashboard: 'Dashboard', academias: 'Academias', alunos: 'Alunos', instrutores: 'Instrutores', planos: 'Planos', matriculas: 'Matrículas', exercicios: 'Exercícios', 'minhas-matriculas': 'Minhas matrículas', 'meu-treino': 'Meu treino' }[page];
   document.getElementById('page-context').textContent = title;
   document.title = `${title} | TrainingHub`;
   const sidebar = document.getElementById('sidebar');
@@ -37,10 +39,14 @@ function navigate(moveFocus = true) {
     drawer.hide();
   } else if (moveFocus) focusContent();
   if (authContext && student) {
-    visitMinhasMatriculas();
-    if (requested !== page) location.replace('#minhas-matriculas');
+    if (page === 'minhas-matriculas') visitMinhasMatriculas();
+    else leaveMinhasMatriculas();
+    if (page === 'meu-treino') visitMeuTreino();
+    else leaveMeuTreino();
+    if (requested !== page) location.replace(`#${page}`);
   } else if (authContext) {
     leaveMinhasMatriculas();
+    leaveMeuTreino();
     if (page === 'alunos') visitAlunos();
     if (page === 'instrutores') visitInstrutores();
     if (page === 'planos') visitPlanos();
@@ -97,6 +103,7 @@ async function checkSession() {
   checkingSession = true;
   authContext = null;
   resetMinhasMatriculas();
+  resetMeuTreino();
   resetMatriculas();
   authenticatedApp.hidden = true;
   sessionState.hidden = false;
@@ -110,6 +117,7 @@ async function checkSession() {
     if (!['ADMIN', 'GESTOR', 'INSTRUTOR', 'ALUNO'].includes(identity.role)) throw new ApiError(502);
     authContext = identity;
     initMinhasMatriculas(authContext);
+    initMeuTreino(authContext);
     if (authContext.role !== 'ALUNO') {
       initAlunos(authContext);
       initInstrutores(authContext);
@@ -146,6 +154,7 @@ async function endSession() {
   loggingOut = true;
   authContext = null;
   resetMinhasMatriculas();
+  resetMeuTreino();
   resetMatriculas();
   logoutButton.disabled = sessionLogout.disabled = true;
   authenticatedApp.hidden = true;
@@ -174,7 +183,7 @@ async function endSession() {
 retrySession.addEventListener('click', checkSession);
 logoutButton.addEventListener('click', endSession);
 sessionLogout.addEventListener('click', endSession);
-window.addEventListener('pagehide', () => { authenticatedApp.hidden = true; authContext = null; resetMatriculas(); resetMinhasMatriculas(); });
+window.addEventListener('pagehide', () => { authenticatedApp.hidden = true; authContext = null; resetMatriculas(); resetMinhasMatriculas(); resetMeuTreino(); });
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) location.reload();
 });
