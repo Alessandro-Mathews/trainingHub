@@ -178,6 +178,12 @@ Resultado rejeitar(const Repository &repository, std::int64_t id, std::optional<
     return wait<Resultado>([&](auto done, auto fail) { repository.rejeitar(41, id, std::nullopt, 100, motivo, done, fail); });
 }
 
+Resultado excluir(const Repository &repository, std::int64_t academia, std::int64_t id,
+    std::optional<std::int64_t> instrutor = std::nullopt, std::int64_t usuario = 100)
+{
+    return wait<Resultado>([&](auto done, auto fail) { repository.excluir(academia, id, instrutor, usuario, done, fail); });
+}
+
 Ajuste ajuste(std::int64_t exercicio, std::int64_t ordem, std::optional<std::int64_t> descanso = std::nullopt)
 {
     Ajuste value;
@@ -419,6 +425,47 @@ void verifyRepository()
     require(perAluno && perAluno->empty(), "Accessible student without recommendations");
     require(!wait<std::optional<std::vector<Recomendacao>>>([&](auto done, auto fail)
     { repository.listarPorAluno(41, 903, std::nullopt, 100, done, fail); }), "External student hidden in list");
+
+    // TH-68: physical deletion of a draft and its items; decided recommendations stay.
+    const auto doomedId = novoRascunho(repository);
+    const auto doomed = std::to_string(doomedId);
+    require(scalar(writer.get(), "SELECT COUNT(*) FROM recomendacao_item WHERE recomendacao_id=" + doomed) == 3,
+        "Draft to delete has items");
+    require(excluir(repository, 42, doomedId, std::nullopt, 110).estado == Estado::NaoEncontrada,
+        "Other tenant cannot delete");
+    require(excluir(repository, 41, doomedId, 502, 102).estado == Estado::NaoEncontrada,
+        "Unlinked instructor cannot delete");
+    require(excluir(repository, 41, doomedId, 501, 102).estado == Estado::NaoEncontrada,
+        "Instructor identity checked on delete");
+    require(excluir(repository, 41, 999999).estado == Estado::NaoEncontrada, "Missing recommendation");
+    require(excluir(repository, 41, doomedId, 501, 101).estado == Estado::Ok, "Linked instructor deletes draft");
+    require(scalar(writer.get(), "SELECT COUNT(*) FROM recomendacao WHERE id=" + doomed) == 0
+        && scalar(writer.get(), "SELECT COUNT(*) FROM recomendacao_item WHERE recomendacao_id=" + doomed) == 0,
+        "Draft and items deleted");
+    require(!buscar(repository, 41, doomedId), "Deleted draft gone");
+    require(excluir(repository, 41, doomedId).estado == Estado::NaoEncontrada, "Delete twice");
+    const auto workouts = scalar(writer.get(), "SELECT COUNT(*) FROM treino");
+    require(excluir(repository, 41, draft.id).estado == Estado::NaoRascunho, "Approved is not deleted");
+    require(excluir(repository, 41, rejectedId).estado == Estado::NaoRascunho, "Rejected is not deleted");
+    require(scalar(writer.get(), "SELECT COUNT(*) FROM recomendacao WHERE id IN (" + std::to_string(draft.id) + ","
+        + std::to_string(rejectedId) + ")") == 2
+        && scalar(writer.get(), "SELECT COUNT(*) FROM recomendacao_item WHERE recomendacao_id="
+            + std::to_string(draft.id)) == 2
+        && scalar(writer.get(), "SELECT COUNT(*) FROM treino") == workouts, "Decided recommendations intact");
+    const auto contestedId = novoRascunho(repository);
+    auto removal = start<Resultado>([&](auto done, auto fail)
+    { repository.excluir(41, contestedId, std::nullopt, 100, done, fail); });
+    auto approval = start<Resultado>([&](auto done, auto fail)
+    { repository.aprovar(41, contestedId, std::nullopt, 100, std::nullopt, done, fail); });
+    const auto e = finish(removal);
+    const auto f = finish(approval);
+    const auto contested = std::to_string(contestedId);
+    require((e.estado == Estado::Ok && f.estado == Estado::NaoEncontrada
+            && scalar(writer.get(), "SELECT COUNT(*) FROM recomendacao WHERE id=" + contested) == 0
+            && scalar(writer.get(), "SELECT COUNT(*) FROM treino") == workouts)
+        || (f.estado == Estado::Ok && e.estado == Estado::NaoRascunho
+            && scalar(writer.get(), "SELECT status='APROVADA' FROM recomendacao WHERE id=" + contested) == 1),
+        "Delete and approve: one wins");
 
     require(noRows(writer.get(), "PRAGMA foreign_key_check"), "Foreign keys intact");
     db->closeAll();

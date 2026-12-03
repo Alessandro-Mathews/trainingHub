@@ -368,10 +368,10 @@ def run():
                     def race(calls):
                         results = []
 
-                        def call(method, endpoint, body, actor):
+                        def call(method, endpoint, body, actor, success=200):
                             try:
-                                request(method, endpoint, body, 200, actor)
-                                results.append(200)
+                                request(method, endpoint, body, success, actor)
+                                results.append(success)
                             except AssertionError as error:
                                 results.append(error.args[0][2] if error.args and isinstance(error.args[0], tuple) else 0)
 
@@ -390,6 +390,50 @@ def run():
                                  ("POST", f"/api/recomendacoes/{mixed}/rejeitar", {}, gestor)]) == [200, 409]
                     assert sql("SELECT COUNT(*) FROM recomendacao WHERE status='APROVADA' AND treino_id IS NULL") == [(0,)]
                     assert count("treino") == sql("SELECT COUNT(*) FROM recomendacao WHERE status='APROVADA'")[0][0]
+
+                    # TH-68: DELETE /api/recomendacoes/{id} removes a draft and its items; decided ones stay.
+                    doomed = draft(instructor)["id"]
+                    target_path = f"/api/recomendacoes/{doomed}"
+                    request("DELETE", target_path, expected=401)
+                    for actor in (student, unknown):
+                        request("DELETE", target_path, expected=403, actor=actor)
+                    request("DELETE", target_path, b"{", 401)
+                    request("DELETE", target_path, b"{", 403, student)
+                    request("DELETE", target_path, expected=403, actor=no_record)
+                    request("DELETE", target_path, expected=404, actor=instructor_two)
+                    request("DELETE", target_path, expected=404, actor=admin_b)
+                    request("DELETE", target_path + "?x=1", expected=400, actor=admin)
+                    request("DELETE", target_path, {}, 400, admin)
+                    request("DELETE", target_path, b"{", 400, admin)
+                    for text in ("0", "-1", "abc", "9223372036854775808"):
+                        request("DELETE", f"/api/recomendacoes/{text}", expected=400, actor=admin)
+                    request("DELETE", f"/api/recomendacoes/{2**63 - 1}", expected=404, actor=admin)
+                    assert sql("SELECT COUNT(*) FROM recomendacao_item WHERE recomendacao_id=?", (doomed,))[0][0] > 0
+                    workouts = frozen()
+                    request("DELETE", target_path, expected=204, actor=instructor)
+                    assert frozen() == workouts, "Deleting a draft must not touch workouts"
+                    assert sql("SELECT COUNT(*) FROM recomendacao WHERE id=?", (doomed,)) == [(0,)]
+                    assert sql("SELECT COUNT(*) FROM recomendacao_item WHERE recomendacao_id=?", (doomed,)) == [(0,)]
+                    request("GET", target_path, expected=404, actor=admin)
+                    request("DELETE", target_path, expected=404, actor=admin)
+                    assert doomed not in [s["id"] for s in request("GET", "/api/recomendacoes", actor=admin)]
+                    for decided_id, status in ((rec, "APROVADA"), (rejected_id, "REJEITADA")):
+                        request("DELETE", f"/api/recomendacoes/{decided_id}", expected=409, actor=admin)
+                        assert request("GET", f"/api/recomendacoes/{decided_id}", actor=admin)["status"] == status
+                    assert frozen() == workouts
+                    by_gestor = draft(gestor)["id"]
+                    request("DELETE", f"/api/recomendacoes/{by_gestor}", expected=204, actor=gestor)
+
+                    # Delete and approve together: one wins; the loser gets 404 or 409.
+                    contested = draft(admin)["id"]
+                    outcome = race([("DELETE", f"/api/recomendacoes/{contested}", None, admin, 204),
+                                    ("POST", f"/api/recomendacoes/{contested}/aprovar", {}, gestor)])
+                    assert outcome in ([200, 409], [204, 404]), outcome
+                    remaining = sql("SELECT status FROM recomendacao WHERE id=?", (contested,))
+                    assert remaining == ([("APROVADA",)] if outcome == [200, 409] else []), remaining
+                    assert sql("SELECT COUNT(*) FROM recomendacao_item WHERE recomendacao_id=?", (contested,))[0][0] \
+                        == (0 if outcome == [204, 404] else sql("SELECT COUNT(*) FROM treino_exercicio te JOIN "
+                            "recomendacao r ON r.treino_id=te.treino_id WHERE r.id=?", (contested,))[0][0])
 
                     # Inactive exercise after the draft, empty draft and ineligible student: 400.
                     stale = draft(admin)

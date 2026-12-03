@@ -80,6 +80,9 @@ public:
         AprovadaCallback callback, ErrorCallback errorCallback) const;
     void rejeitar(const security::ValidatedAuthContext &actor, std::int64_t id,
         const std::optional<std::string> &motivo, FindCallback callback, ErrorCallback errorCallback) const;
+    // TH-68: exclui um RASCUNHO e seus itens; decidida -> NotDraft.
+    void excluir(const security::ValidatedAuthContext &actor, std::int64_t id,
+        DoneCallback callback, ErrorCallback errorCallback) const;
     // Somente INSTRUTOR elegivel: Alunos com vinculo atual.
     void listarAlunosVinculados(const security::ValidatedAuthContext &actor,
         AlunosCallback callback, ErrorCallback errorCallback) const;

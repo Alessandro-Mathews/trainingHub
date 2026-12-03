@@ -546,4 +546,22 @@ void RecomendacaoController::alunosVinculados(const drogon::HttpRequestPtr &req,
         },
         onError(callback, "Consulta nao aceita query ou body."));
 }
+
+void RecomendacaoController::excluir(const drogon::HttpRequestPtr &req, HttpCallback &&callback,
+    const std::string &textId)
+{
+    callback = noStore(std::move(callback));
+    if (!security::AuthorizationGuard::require(req, security::Operation::RecomendacoesManage, callback)) return;
+    if (!readContract(req, callback)) return;
+    const auto id = positiveId(textId);
+    if (!id) { callback(message(drogon::k400BadRequest, "Informe recomendacao positiva.")); return; }
+    service().excluir(security::AuthorizationGuard::context(req), *id,
+        [callback]
+        {
+            auto response = drogon::HttpResponse::newHttpResponse();
+            response->setStatusCode(drogon::k204NoContent);
+            callback(response);
+        },
+        onError(callback, "Informe recomendacao positiva."));
+}
 }
