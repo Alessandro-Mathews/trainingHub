@@ -8,7 +8,7 @@ export class ApiError extends Error {
 }
 
 const idKeys = new Set(['id', 'academia_id', 'perfil_id', 'usuario_id', 'instrutor_id',
-  'aluno_id', 'plano_id', 'userId', 'academiaId', 'perfilId']);
+  'aluno_id', 'plano_id', 'exercicio_id', 'userId', 'academiaId', 'perfilId']);
 
 export function parseId(value) {
   if (typeof value !== 'string' || !/^[1-9][0-9]*$/.test(value)) return null;
@@ -25,11 +25,15 @@ export function parseCentavos(value) {
 export function parseDuracao(value) { return parseId(value); }
 
 const exactFields = new Map([['valor_centavos', parseCentavos], ['duracao_dias', parseDuracao],
-  ['valor_contratado_centavos', parseCentavos], ['duracao_contratada_dias', parseDuracao]]);
+  ['valor_contratado_centavos', parseCentavos], ['duracao_contratada_dias', parseDuracao],
+  ['series', parseId], ['repeticoes', parseId], ['ordem', parseId], ['descanso_segundos', parseCentavos]]);
+// Exact fields that the contract also allows to be null (TH-45: descanso not defined).
+const nullableExact = new Set(['descanso_segundos']);
 
 // Parse ID number tokens before Number can round them. Other primitives retain
 // JSON.parse semantics. This is a grammar parser, not a text replacement pass.
-// Plano price/duration tokens also retain their exact decimal representation.
+// Plano price/duration tokens and the int64 Treino composition quantities
+// (series, repeticoes, ordem, descanso_segundos) also retain their exact decimal.
 export function parseJson(text) {
   let at = 0;
   const fail = () => { throw new SyntaxError('Invalid JSON response'); };
@@ -48,6 +52,7 @@ export function parseJson(text) {
     space();
     const char = text[at];
     if (exactFields.has(key)) {
+      if (nullableExact.has(key) && text.slice(at, at + 4) === 'null') { at += 4; return null; }
       const match = /^(?:0|[1-9][0-9]*)/.exec(text.slice(at));
       if (!match || exactFields.get(key)(match[0]) === null) return fail();
       at += match[0].length;
@@ -104,7 +109,9 @@ export function serializeBody(dto) {
   if (!dto || Object.getPrototypeOf(dto) !== Object.prototype) throw new ApiError(400);
   return '{' + Object.entries(dto).map(([key, value]) => {
     let encoded;
-    if (idKeys.has(key) || exactFields.has(key)) {
+    if (nullableExact.has(key) && value === null) {
+      encoded = 'null';
+    } else if (idKeys.has(key) || exactFields.has(key)) {
       encoded = (exactFields.get(key) || parseId)(value);
       if (encoded === null) throw new ApiError(400);
     } else {
