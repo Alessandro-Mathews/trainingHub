@@ -345,6 +345,23 @@ void RecomendacaoService::rejeitar(const security::ValidatedAuthContext &actor, 
     }, errorCallback);
 }
 
+void RecomendacaoService::excluir(const security::ValidatedAuthContext &actor, std::int64_t id,
+    DoneCallback callback, ErrorCallback errorCallback) const
+{
+    if (!authorize(actor, security::Operation::RecomendacoesManage, errorCallback)) return;
+    if (id <= 0) { errorCallback(RecomendacaoError::InvalidInput); return; }
+    comInstrutor(actor, [repository = repository_, actor, id, callback, errorCallback]
+        (std::optional<std::int64_t> instrutor)
+    {
+        repository.excluir(actor.identity.academiaId, id, instrutor, actor.identity.userId,
+            [callback, errorCallback](const ResultadoRecomendacao &value)
+            {
+                if (value.estado != EstadoRecomendacao::Ok) { errorCallback(erro(value.estado)); return; }
+                callback();
+            }, databaseError(errorCallback));
+    }, errorCallback);
+}
+
 void RecomendacaoService::listarAlunosVinculados(const security::ValidatedAuthContext &actor,
     AlunosCallback callback, ErrorCallback errorCallback) const
 {

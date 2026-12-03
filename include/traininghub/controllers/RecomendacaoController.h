@@ -19,6 +19,8 @@ public:
     ADD_METHOD_TO(RecomendacaoController::aprovar, "/api/recomendacoes/{id}/aprovar", drogon::Post, "traininghub::security::AuthenticationFilter");
     ADD_METHOD_TO(RecomendacaoController::rejeitar, "/api/recomendacoes/{id}/rejeitar", drogon::Post, "traininghub::security::AuthenticationFilter");
     ADD_METHOD_TO(RecomendacaoController::alunosVinculados, "/api/me/alunos", drogon::Get, "traininghub::security::AuthenticationFilter");
+    // TH-68
+    ADD_METHOD_TO(RecomendacaoController::excluir, "/api/recomendacoes/{id}", drogon::Delete, "traininghub::security::AuthenticationFilter");
     METHOD_LIST_END
     void gerar(const drogon::HttpRequestPtr &req, std::function<void(const drogon::HttpResponsePtr &)> &&callback,
         const std::string &alunoId);
@@ -41,5 +43,7 @@ public:
         const std::string &id);
     void alunosVinculados(const drogon::HttpRequestPtr &req,
         std::function<void(const drogon::HttpResponsePtr &)> &&callback);
+    void excluir(const drogon::HttpRequestPtr &req, std::function<void(const drogon::HttpResponsePtr &)> &&callback,
+        const std::string &id);
 };
 }
