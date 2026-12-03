@@ -13,22 +13,34 @@ import { initMeuTreino, visitMeuTreino, leaveMeuTreino, resetMeuTreino } from '.
 const administrativePages = ['dashboard', 'academias', 'alunos', 'instrutores', 'planos', 'matriculas', 'exercicios', 'treinos', 'recomendacoes'];
 const studentPages = ['minhas-matriculas', 'meu-treino'];
 const pages = [...administrativePages, ...studentPages];
+// TH-66: cada perfil vê no menu só as áreas que pode usar (matriz do AuthorizationService).
+// O backend continua sendo a autorização; isto só evita oferecer telas que respondem 403.
+const rolePages = {
+  ADMIN: administrativePages,
+  GESTOR: administrativePages.filter((page) => page !== 'academias'),
+  INSTRUTOR: ['dashboard', 'exercicios', 'treinos', 'recomendacoes'],
+  ALUNO: studentPages,
+};
 let authContext = null;
 
 function navigate(moveFocus = true) {
   const requested = location.hash.slice(1);
   const student = authContext?.role === 'ALUNO';
-  const available = student ? studentPages : administrativePages;
+  const instructor = authContext?.role === 'INSTRUTOR';
+  const available = authContext ? rolePages[authContext.role] : administrativePages;
   const page = available.includes(requested) ? requested : student ? 'minhas-matriculas' : 'dashboard';
   for (const name of pages) document.getElementById(name).hidden = name !== page;
   for (const link of document.querySelectorAll('[data-page]')) {
-    link.hidden = student !== studentPages.includes(link.dataset.page);
+    link.hidden = !available.includes(link.dataset.page);
     const active = link.dataset.page === page;
     link.classList.toggle('active', active);
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  for (const item of document.querySelectorAll('.modules-label, .nav-item.unavailable')) item.hidden = student;
+  for (const item of document.querySelectorAll('.modules-label, .nav-item.unavailable')) {
+    // Os itens "Em breve" (aria-disabled) são de gestão; o INSTRUTOR não os usaria.
+    item.hidden = student || (instructor && item.getAttribute('aria-disabled') === 'true');
+  }
   for (const label of document.querySelectorAll('.admin-context')) label.textContent = student ? 'Área do aluno' : 'Painel administrativo';
   const title = { dashboard: 'Dashboard', academias: 'Academias', alunos: 'Alunos', instrutores: 'Instrutores', planos: 'Planos', matriculas: 'Matrículas', exercicios: 'Exercícios', treinos: 'Treinos', recomendacoes: 'Recomendações', 'minhas-matriculas': 'Minhas matrículas', 'meu-treino': 'Meu treino' }[page];
   document.getElementById('page-context').textContent = title;
@@ -47,6 +59,7 @@ function navigate(moveFocus = true) {
     else leaveMeuTreino();
     if (requested !== page) location.replace(`#${page}`);
   } else if (authContext) {
+    if (requested !== page && pages.includes(requested)) location.replace(`#${page}`);
     leaveMinhasMatriculas();
     leaveMeuTreino();
     if (page === 'alunos') visitAlunos();
@@ -137,7 +150,7 @@ async function checkSession() {
     authenticatedApp.hidden = false;
     navigate(authContext.role === 'ALUNO');
     if (authContext.role !== 'ALUNO') {
-      loadAcademias();
+      if (authContext.role === 'ADMIN') loadAcademias();
       loadHealth('/api/health', 'system-status', (data) => data?.status === 'ok' && data.application === 'TrainingHub', 'Operacional');
       loadHealth('/api/health/database', 'database-status', (data) => data?.status === 'ok' && data.database === 'connected', 'Conectado');
     }

@@ -51,6 +51,7 @@ function render(values) {
     article.setAttribute('aria-labelledby', title.id);
     const badge = document.createElement('span');
     badge.className = `status-badge${value.situacao === 'ATIVA' ? '' : ' inactive'}`;
+    badge.setAttribute('data-status', value.situacao); // TH-66: cor por situação
     badge.textContent = value.situacao;
     const fields = document.createElement('dl');
     detail(fields, 'Valor contratado', formatarValor(value.valor_contratado_centavos));

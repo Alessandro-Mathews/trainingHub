@@ -179,7 +179,11 @@ try {
   await fillLogin('1', 'gestor@example.test');
   await click('#login-submit');
   await dashboardReady();
-  await until(`document.querySelector('#academias-count')?.textContent === 'Sem permissão'`);
+  // TH-66: GESTOR não tem AcademiasRead; o menu não oferece Academias e a tela não consulta a rota.
+  await until(`document.querySelector('[data-page="academias"]').hidden && !document.querySelector('[data-page="alunos"]').hidden`);
+  assert.equal(await evaluate(`document.querySelector('#academias-count').textContent`), 'Consultando');
+  await evaluate(`location.hash = 'academias'`);
+  await until(`!document.querySelector('#dashboard').hidden && location.hash === '#dashboard'`);
   assert.equal(await evaluate(`location.pathname`), '/index.html');
   await click('#logout-button');
   await loginReady();

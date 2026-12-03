@@ -264,7 +264,21 @@ for(const hash of ['', '#dashboard','#alunos','#planos','#matriculas','#minhas-m
   assert.equal(location.hash,'#minhas-matriculas');assert.equal(e('alunos').hidden,true);
   assert.equal(app.order.slice(before).some(path=>path.startsWith('/api/alunos')||path.startsWith('/api/planos')||path.startsWith('/api/usuarios')),false);
 }
-for(const role of ['ADMIN','GESTOR','INSTRUTOR']){
+// TH-66: o menu segue a matriz de autorização; INSTRUTOR não tem Alunos e volta ao Dashboard.
+{
+  const app=await setupApp('INSTRUTOR','#alunos');
+  assert.equal(e('authenticated-app').hidden,false);assert.equal(e('alunos').hidden,true);assert.equal(e('dashboard').hidden,false);
+  assert.equal(location.hash,'#dashboard');
+  assert.equal(app.order.includes('/api/me/matriculas'),false);
+  assert.equal(appEvents.some(([name])=>name==='visitAlunos'),false);
+  for(const page of ['academias','alunos','instrutores','planos','matriculas','minhas-matriculas','meu-treino'])
+    assert.equal(document.querySelectorAll('[data-page]').find(link=>link.dataset.page===page).hidden,true);
+  for(const page of ['dashboard','exercicios','treinos','recomendacoes'])
+    assert.equal(document.querySelectorAll('[data-page]').find(link=>link.dataset.page===page).hidden,false);
+  assert.equal(document.querySelector('.admin-context').textContent,'Painel administrativo');
+  for(const item of document.querySelectorAll('.modules-label, .nav-item.unavailable'))assert.equal(item.hidden,item.getAttribute('aria-disabled')==='true');
+}
+for(const role of ['ADMIN','GESTOR']){
   const app=await setupApp(role,'#alunos');
   assert.equal(e('authenticated-app').hidden,false);assert.equal(e('alunos').hidden,false);
   assert.equal(app.order.includes('/api/me/matriculas'),false);

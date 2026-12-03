@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/css/style.css">
   <script defer src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script type="module" src="/js/app.js"></script>
+  <script type="module" src="/js/dashboard.js"></script>
 </head>
 <body>
   <section class="session-gate" id="session-state" aria-labelledby="session-title" aria-busy="true">
@@ -64,15 +65,31 @@
 
     <main id="main-content" tabindex="-1">
       <section id="dashboard" aria-labelledby="dashboard-title">
-        <div class="page-heading"><div><p class="eyebrow">VISÃO GERAL</p><h1 id="dashboard-title">Seu ponto de partida.</h1><p class="page-description">Acompanhe suas academias e o funcionamento do TrainingHub.</p></div><a class="btn btn-primary" href="#academias">Ver academias <span aria-hidden="true">↗</span></a></div>
-        <div class="row g-3 summary-grid">
-          <div class="col-md-4"><article class="panel summary-card"><div class="card-label"><span>Academias cadastradas</span><span class="card-symbol" aria-hidden="true">▤</span></div><p class="metric" id="academias-total" aria-live="polite">—</p><p id="academias-summary" class="card-note">Consultando academias…</p></article></div>
-          <div class="col-md-4"><article class="panel summary-card"><div class="card-label"><span>Sistema</span><span class="card-symbol" aria-hidden="true">◉</span></div><p class="status-value" id="system-status" aria-live="polite">Consultando…</p><p class="card-note">Disponibilidade da aplicação</p></article></div>
-          <div class="col-md-4"><article class="panel summary-card"><div class="card-label"><span>Banco de dados</span><span class="card-symbol" aria-hidden="true">▱</span></div><p class="status-value" id="database-status" aria-live="polite">Consultando…</p><p class="card-note">Conexão com os dados do sistema</p></article></div>
+        <div class="welcome-hero">
+          <div class="welcome-text"><p class="eyebrow">VISÃO GERAL</p><h1 id="dashboard-title">Seu ponto de partida.</h1><p class="welcome-greeting" id="dashboard-greeting" aria-live="polite">Acompanhe sua academia e acesse rapidamente as áreas do TrainingHub.</p></div>
+          <span class="role-chip" id="dashboard-role" hidden></span>
         </div>
-        <div class="row g-3 dashboard-details">
-          <div class="col-xl-8"><article class="panel directory-panel"><div class="section-kicker"><span class="accent-line" aria-hidden="true"></span> GESTÃO DE ACADEMIAS</div><h2>Uma visão clara da sua operação.</h2><p>Consulte as academias cadastradas, seus contatos e a situação de cada unidade em um só lugar.</p><a class="text-link" href="#academias">Acessar listagem de academias <span aria-hidden="true">↗</span></a><div class="directory-footnote">Dados consultados diretamente no TrainingHub.</div></article></div>
-          <div class="col-xl-4"><article class="panel roadmap-panel"><p class="eyebrow">PRÓXIMOS MÓDULOS</p><h2>A base para evoluir.</h2><p>Novas áreas de gestão serão disponibilizadas nas próximas etapas.</p><div class="roadmap-row"><span>Usuários</span><span class="neutral-badge">Em breve</span></div><div class="roadmap-row"><span>Perfis</span><span class="neutral-badge">Em breve</span></div></article></div>
+        <h2 class="section-title">Números da academia</h2>
+        <div class="metric-grid">
+          <article class="panel metric-card" aria-busy="false"><div class="metric-top"><span class="th-icon icon-alunos" aria-hidden="true"></span><span class="metric-label" id="dashboard-label-alunos">Alunos</span></div><p class="metric" id="dashboard-count-alunos" aria-live="polite">—</p><p class="card-note" id="dashboard-note-alunos" data-ok="Cadastrados na academia">Consultando…</p></article>
+          <article class="panel metric-card" aria-busy="false"><div class="metric-top"><span class="th-icon icon-exercicios" aria-hidden="true"></span><span class="metric-label" id="dashboard-label-exercicios">Exercícios</span></div><p class="metric" id="dashboard-count-exercicios" aria-live="polite">—</p><p class="card-note" id="dashboard-note-exercicios" data-ok="No catálogo da academia">Consultando…</p></article>
+          <article class="panel metric-card" aria-busy="false"><div class="metric-top"><span class="th-icon icon-treinos" aria-hidden="true"></span><span class="metric-label" id="dashboard-label-treinos">Treinos</span></div><p class="metric" id="dashboard-count-treinos" aria-live="polite">—</p><p class="card-note" id="dashboard-note-treinos" data-ok="Montados na academia">Consultando…</p></article>
+          <article class="panel metric-card" aria-busy="false"><div class="metric-top"><span class="th-icon icon-rascunhos" aria-hidden="true"></span><span class="metric-label" id="dashboard-label-rascunhos">Recomendações em rascunho</span></div><p class="metric" id="dashboard-count-rascunhos" aria-live="polite">—</p><p class="card-note" id="dashboard-note-rascunhos" data-ok="Aguardando revisão">Consultando…</p></article>
+        </div>
+        <h2 class="section-title">Atalhos</h2>
+        <div class="shortcut-grid" id="dashboard-shortcuts">
+          <a class="panel shortcut-card" href="#recomendacoes" data-roles="ADMIN GESTOR INSTRUTOR" hidden><span class="th-icon icon-recomendacoes" aria-hidden="true"></span><span class="shortcut-text"><strong>Recomendações</strong><small>Gere, ajuste e aprove treinos</small></span><span class="shortcut-arrow" aria-hidden="true">→</span></a>
+          <a class="panel shortcut-card" href="#treinos" data-roles="ADMIN GESTOR INSTRUTOR" hidden><span class="th-icon icon-treinos" aria-hidden="true"></span><span class="shortcut-text"><strong>Treinos</strong><small>Monte e atribua treinos</small></span><span class="shortcut-arrow" aria-hidden="true">→</span></a>
+          <a class="panel shortcut-card" href="#exercicios" data-roles="ADMIN GESTOR INSTRUTOR" hidden><span class="th-icon icon-exercicios" aria-hidden="true"></span><span class="shortcut-text"><strong>Exercícios</strong><small>Consulte o catálogo</small></span><span class="shortcut-arrow" aria-hidden="true">→</span></a>
+          <a class="panel shortcut-card" href="#alunos" data-roles="ADMIN GESTOR" hidden><span class="th-icon icon-alunos" aria-hidden="true"></span><span class="shortcut-text"><strong>Alunos</strong><small>Cadastre e gerencie contas</small></span><span class="shortcut-arrow" aria-hidden="true">→</span></a>
+          <a class="panel shortcut-card" href="#matriculas" data-roles="ADMIN GESTOR" hidden><span class="th-icon icon-matriculas" aria-hidden="true"></span><span class="shortcut-text"><strong>Matrículas</strong><small>Contrate e acompanhe planos</small></span><span class="shortcut-arrow" aria-hidden="true">→</span></a>
+          <a class="panel shortcut-card" href="#planos" data-roles="ADMIN GESTOR" hidden><span class="th-icon icon-planos" aria-hidden="true"></span><span class="shortcut-text"><strong>Planos</strong><small>Valores e duração</small></span><span class="shortcut-arrow" aria-hidden="true">→</span></a>
+        </div>
+        <h2 class="section-title">Saúde do sistema</h2>
+        <div class="row g-3 summary-grid">
+          <div class="col-md-4"><article class="panel summary-card"><div class="card-label"><span>Academias cadastradas</span><span class="th-icon icon-academias" aria-hidden="true"></span></div><p class="metric" id="academias-total" aria-live="polite">—</p><p id="academias-summary" class="card-note">Consultando academias…</p></article></div>
+          <div class="col-md-4"><article class="panel summary-card"><div class="card-label"><span>Sistema</span><span class="th-icon icon-pulse" aria-hidden="true"></span></div><p class="status-value" id="system-status" aria-live="polite">Consultando…</p><p class="card-note">Disponibilidade da aplicação</p></article></div>
+          <div class="col-md-4"><article class="panel summary-card"><div class="card-label"><span>Banco de dados</span><span class="th-icon icon-database" aria-hidden="true"></span></div><p class="status-value" id="database-status" aria-live="polite">Consultando…</p><p class="card-note">Conexão com os dados do sistema</p></article></div>
         </div>
       </section>
 

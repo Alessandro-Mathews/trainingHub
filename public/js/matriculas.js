@@ -165,6 +165,7 @@ function render() {
     const status = cell('Situação', '');
     const badge = status.children[1];
     badge.className = `status-badge${value.situacao === 'ATIVA' ? '' : ' inactive'}`;
+    badge.setAttribute('data-status', value.situacao); // TH-66: cor por situação
     badge.textContent = value.situacao;
     const actions = cell('Ações', '—');
     if (value.situacao === 'ATIVA') {
