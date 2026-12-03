@@ -327,6 +327,7 @@ async function setupApp(role,hash){
   };
   const app=(await readFile('public/js/app.js','utf8')).replace("'./api.js'",JSON.stringify(apiURL))
     .replace("'./treinos.js'",JSON.stringify(moduleURL()))
+    .replace("'./recomendacoes.js'",JSON.stringify(stub(['initRecomendacoes','visitRecomendacoes','leaveRecomendacoes'])))
     .replace("'./academias.js'",JSON.stringify(stub(['loadAcademias'])))
     .replace("'./alunos.js'",JSON.stringify(stub(['initAlunos','visitAlunos'])))
     .replace("'./instrutores.js'",JSON.stringify(stub(['initInstrutores','visitInstrutores'])))

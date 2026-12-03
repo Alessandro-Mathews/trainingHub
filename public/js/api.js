@@ -9,9 +9,13 @@ export class ApiError extends Error {
 
 const idKeys = new Set(['id', 'academia_id', 'perfil_id', 'usuario_id', 'instrutor_id',
   'aluno_id', 'plano_id', 'exercicio_id', 'treino_id', 'responsavel_instrutor_id',
-  'userId', 'academiaId', 'perfilId', 'instrutorId']);
-// ID fields that the contracts allow to be null in responses.
-const nullableIds = new Set(['instrutor_id', 'responsavel_instrutor_id', 'instrutorId']);
+  'userId', 'academiaId', 'perfilId', 'instrutorId', 'criado_por_usuario_id', 'decidido_por_usuario_id']);
+// ID fields that the contracts allow to be null in responses (TH-58: treino_id and the
+// decision author stay null while a recommendation is a draft).
+const nullableIds = new Set(['instrutor_id', 'responsavel_instrutor_id', 'instrutorId', 'treino_id',
+  'decidido_por_usuario_id']);
+// Request fields that are arrays of strings (TH-57/58: grupos_alvo).
+const stringArrays = new Set(['grupos_alvo']);
 
 export function parseId(value) {
   if (typeof value !== 'string' || !/^[1-9][0-9]*$/.test(value)) return null;
@@ -116,6 +120,9 @@ export function serializeBody(dto) {
     let encoded;
     if (nullableBody.has(key) && value === null) {
       encoded = 'null';
+    } else if (stringArrays.has(key)) {
+      if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) throw new ApiError(400);
+      encoded = JSON.stringify(value);
     } else if (idKeys.has(key) || exactFields.has(key)) {
       encoded = (exactFields.get(key) || parseId)(value);
       if (encoded === null) throw new ApiError(400);
