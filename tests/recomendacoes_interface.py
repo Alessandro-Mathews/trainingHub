@@ -352,13 +352,8 @@ const deletePath=`/api/recomendacoes/${xss.id}`;
 before=writes().length;await click(e('recomendacao-excluir'));
 assert.equal(writes().length,before,'First click only asks');assert.equal(e('recomendacao-excluir').textContent,'Confirmar exclusão');
 assert.match(e('recomendacao-decisao-feedback').textContent,/Confirmar exclusão/);
-// Real server of this build (route not merged yet): 404/405 means the route is missing.
-await click(e('recomendacao-excluir'));
-assert.deepEqual(writes().at(-1),{path:deletePath,method:'DELETE',body:null});
-assert(e('recomendacao-decisao-feedback').textContent==='Exclusão indisponível nesta versão do servidor.'
-  ||e('recomendacao-feedback').textContent==='Exclusão indisponível nesta versão do servidor.',`missing route: ${e('recomendacao-feedback').textContent}`);
-assert.equal(e('recomendacao-status-badge').textContent,'Rascunho');assert.equal((await server(xss.id)).status,'RASCUNHO');
-// Simulated TH-68 answers.
+await module.openDetail(xss.id);await settle();
+// Simulated TH-68 answers (the real call comes last, after these).
 const deleting=(status)=>({match:(path,method)=>method==='DELETE'&&path===deletePath,status,once:true});
 for(const [status,where,message] of [[405,'recomendacao-decisao-feedback','Exclusão indisponível nesta versão do servidor.'],
   [404,'recomendacao-feedback','Exclusão indisponível nesta versão do servidor.'],
@@ -378,6 +373,22 @@ await click(e('recomendacao-excluir'));await click(e('recomendacao-excluir'));
 assert.equal(e('recomendacao-detalhe-panel').hidden,true);assert.equal(e('recomendacoes-panel').hidden,false);
 assert.equal(e('recomendacoes-feedback').textContent,'Rascunho excluído.');assert.equal(calls.at(-1).path,'/api/recomendacoes');
 fail=null;await click(rows().find(row=>row.textContent.includes(ATTACK)).querySelectorAll('button')[0]);
+// Real server: with TH-68 (main) the draft is deleted; an older server without the route
+// answers 404/405 and the draft stays. Both outcomes leave the same data for the next blocks.
+await click(e('recomendacao-excluir'));await click(e('recomendacao-excluir'));
+assert.deepEqual(writes().at(-1),{path:deletePath,method:'DELETE',body:null});
+const realDelete=(await direct('ADMIN','GET',deletePath)).status;
+if(realDelete===404){
+  assert.equal(e('recomendacao-detalhe-panel').hidden,true);assert.equal(e('recomendacoes-feedback').textContent,'Rascunho excluído.');
+  assert(!rows().some(row=>row.textContent.includes(ATTACK)),'Deleted draft left the list');
+  await generate('509','1','1');
+}else{
+  assert.equal(realDelete,200);
+  assert(e('recomendacao-decisao-feedback').textContent==='Exclusão indisponível nesta versão do servidor.'
+    ||e('recomendacao-feedback').textContent==='Exclusão indisponível nesta versão do servidor.',
+    `route missing: ${e('recomendacao-feedback').textContent}|${e('recomendacao-decisao-feedback').textContent}`);
+  assert.equal(e('recomendacao-status-badge').textContent,'Rascunho');assert.equal((await server(xss.id)).status,'RASCUNHO');
+}
 await click(e('recomendacao-voltar'));
 
 // 15. Another instructor: only own linked students; another's recommendation is 404 on the screen too.
