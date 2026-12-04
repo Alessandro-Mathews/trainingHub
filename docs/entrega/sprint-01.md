@@ -240,16 +240,17 @@ O Git registra quem fez cada commit, não toda a contribuição. Atividades fora
 repositório (Jira, revisão, testes manuais, documentação acadêmica, ensaios) devem ser
 descritas pela equipe:
 
-| Integrante | Papel | Contribuições |
-| --- | --- | --- |
-| Victhor Emanuel Soares Brito | Tech Lead | Arquitetura; implementação da maior parte do backend e do frontend; motor de recomendação; CI; revisões de código. |
-| Alessandro Mathews Cardoso Dornelas dos Santos | Scrum Master | Gestão do Jira e do repositório; implementação inicial da TH-47 (restrições do aluno); publicação da release e envio da entrega. |
-| Gabryella Tainá Melo Silva | Documentação e vídeos | Documentação (manuais, PDF das Sprints); produção e edição dos vídeos 16:9 e 9:16. |
-| Eduardo Rafael Silva Santos | Interface Web | Responsável pela área de Interface Web (TH-49, TH-50 e TH-59 designadas no Jira); validação manual das telas; apresentação do tour do sistema. |
-| Luis Gabriel da Silva Araujo | Testes e Qualidade | Responsável pela área de Testes e Qualidade (TH-51, TH-55 e TH-58 designadas no Jira); condução do checklist do ensaio; apresentação dos testes. |
+Victhor Emanuel (Tech Lead): arquitetura, implementação da maior parte do backend e do frontend, motor de recomendação, CI e revisões de código.
 
-Na fase final, a implementação concentrou-se no Tech Lead. Os demais integrantes
-assumiram documentação, validação, vídeos, ensaio e entrega.
+Alessandro Mathews (Scrum Master): gestão do Jira e do repositório, implementação inicial da TH-47 (restrições do aluno), publicação da release e envio da entrega.
+
+Gabryella Silva: documentação (manuais, PDF das Sprints) e produção/edição dos vídeos 16:9 e 9:16.
+
+Eduardo Santos: responsável pela área de Interface Web (TH-49, TH-50, TH-59 designadas no Jira); validação manual das telas e apresentação do tour do sistema.
+
+Luis Gabriel Araujo: responsável pela área de Testes e Qualidade (TH-51, TH-55, TH-58 designadas no Jira); condução do checklist do ensaio e apresentação dos testes.
+
+Observação: na fase final, a implementação concentrou-se no Tech Lead; os demais integrantes assumiram documentação, validação, vídeos, ensaio e entrega.
 
 ## Repositório GitHub
 
