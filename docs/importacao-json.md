@@ -62,7 +62,7 @@ As referências usam nome ou e-mail, e o script resolve os IDs pela API:
   (usuário → aluno).
 
 O exemplo `tools/dados-demo.json` traz:
-- 16 exercícios e 3 planos (Mensal, Trimestral, Anual);
+- 33 exercícios, três por grupo muscular (TH-67), e 3 planos (Mensal, Trimestral, Anual);
 - "Treino A — Iniciante", uma lista simples com ordens 1 a 6;
 - "Treino ABC — 3 dias", com ordens 101…, 201… e 301…;
 - uma restrição (lesão, Ombros) e uma atribuição.

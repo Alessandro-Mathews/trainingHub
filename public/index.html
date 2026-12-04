@@ -137,7 +137,7 @@
           <div id="planos-state" class="list-state" role="status" aria-live="polite"><p>Acesse esta seção para consultar os planos.</p></div>
           <div id="planos-error" class="list-state" role="alert" hidden><h3 id="planos-error-title">Não foi possível carregar os planos.</h3><p id="planos-error-message"></p><button class="btn btn-primary" id="retry-planos" type="button">Tentar novamente</button></div>
           <div id="planos-table-container" class="table-responsive" role="region" aria-label="Lista de planos" tabindex="0" hidden>
-            <table class="table planos-table align-middle mb-0"><caption class="visually-hidden">Planos: nome, descrição, valor em reais, duração em dias, status e ações.</caption><thead><tr><th scope="col">Nome</th><th scope="col">Descrição</th><th scope="col">Valor</th><th scope="col">Duração</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead><tbody id="planos-rows"></tbody></table>
+            <table class="table planos-table align-middle mb-0"><caption class="visually-hidden">Planos: nome, descrição, valor em reais, duração em dias, alunos com matrícula ativa, status e ações.</caption><thead><tr><th scope="col">Nome</th><th scope="col">Descrição</th><th scope="col">Valor</th><th scope="col">Duração</th><th scope="col">Alunos ativos</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead><tbody id="planos-rows"></tbody></table>
           </div>
           <div class="panel-footer">Valores em reais · Duração em dias</div>
         </div>
@@ -272,12 +272,28 @@
           <div class="panel-heading"><h2 id="recomendacao-titulo" tabindex="-1">Recomendação</h2><span class="neutral-badge" id="recomendacao-status-badge">Consultando</span></div>
           <div class="px-3 pt-3"><button class="btn btn-outline-secondary" id="recomendacao-voltar" type="button">← Voltar às recomendações</button></div>
           <p id="recomendacao-feedback" class="px-3 pt-3 treinos-feedback" role="status" aria-live="polite" tabindex="-1"></p>
+          <p id="recomendacao-motivo-alerta" class="alert alert-danger mx-3 recomendacao-text" hidden></p>
           <dl id="recomendacao-resumo" class="recomendacao-resumo"></dl>
           <p id="recomendacao-aviso" class="alert alert-warning mx-3 recomendacao-text" hidden></p>
           <p id="recomendacao-restricoes" class="px-3 recomendacao-text" hidden></p>
           <div id="recomendacao-itens"></div>
-          <form id="rec-item-form" class="p-3 border-top" novalidate hidden>
-            <h3 id="rec-item-title" class="h6">Ajustar exercício</h3>
+          <div id="recomendacao-decisao" class="p-3 border-top" hidden>
+            <h3 class="h6">Decisão</h3>
+            <div class="row g-3">
+              <div class="col-12 col-md-6"><label class="form-label" for="recomendacao-nome">Nome do treino (opcional)</label><input class="form-control" id="recomendacao-nome" type="text" autocomplete="off" aria-describedby="recomendacao-aprovar-help"><p class="form-text" id="recomendacao-aprovar-help"></p><button class="btn btn-primary mt-2" id="recomendacao-aprovar" type="button">Aprovar</button></div>
+              <div class="col-12 col-md-6"><label class="form-label" for="recomendacao-motivo">Motivo da rejeição (opcional, até 1000 caracteres)</label><textarea class="form-control" id="recomendacao-motivo" rows="2"></textarea><button class="btn btn-outline-danger mt-2" id="recomendacao-rejeitar" type="button">Rejeitar</button></div>
+              <div class="col-12"><button class="btn btn-outline-danger" id="recomendacao-excluir" type="button">Excluir rascunho</button></div>
+            </div>
+            <p id="recomendacao-decisao-feedback" class="treinos-feedback mt-3" role="status" aria-live="polite" tabindex="-1"></p>
+          </div>
+          <div class="panel-footer">Dia = ordem / 100 · Só rascunhos podem ser ajustados, aprovados, rejeitados ou excluídos</div>
+        </div>
+      </section>
+      <div class="modal fade" id="rec-item-modal" tabindex="-1" aria-labelledby="rec-item-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+          <form id="rec-item-form" novalidate>
+            <div class="modal-header"><h2 class="modal-title fs-5" id="rec-item-title">Ajustar exercício</h2><button class="btn-close" id="rec-item-close" type="button" aria-label="Fechar ajuste"></button></div>
+            <div class="modal-body">
             <div class="row g-3">
               <div class="col-12 col-md-8"><label class="form-label" for="rec-item-exercicio">Exercício</label><select class="form-select" id="rec-item-exercicio" required aria-describedby="rec-item-exercicio-help"></select><p class="form-text" id="rec-item-exercicio-help"></p></div>
               <div class="col-12 col-md-4"><label class="form-label" for="rec-item-dia">Dia</label><select class="form-select" id="rec-item-dia"></select></div>
@@ -286,19 +302,11 @@
               <div class="col-12 col-md-4"><label class="form-label" for="rec-item-descanso">Descanso (s, opcional)</label><input class="form-control" id="rec-item-descanso" type="number" min="0" step="1" inputmode="numeric"></div>
             </div>
             <p id="rec-item-feedback" class="treinos-feedback mt-3" role="status" aria-live="polite" tabindex="-1"></p>
-            <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" id="rec-item-submit" type="submit">Salvar ajuste</button><button class="btn btn-outline-secondary" id="rec-item-cancel" type="button">Cancelar</button></div>
-          </form>
-          <div id="recomendacao-decisao" class="p-3 border-top" hidden>
-            <h3 class="h6">Decisão</h3>
-            <div class="row g-3">
-              <div class="col-12 col-md-6"><label class="form-label" for="recomendacao-nome">Nome do treino (opcional)</label><input class="form-control" id="recomendacao-nome" type="text" autocomplete="off" aria-describedby="recomendacao-aprovar-help"><p class="form-text" id="recomendacao-aprovar-help"></p><button class="btn btn-primary mt-2" id="recomendacao-aprovar" type="button">Aprovar</button></div>
-              <div class="col-12 col-md-6"><label class="form-label" for="recomendacao-motivo">Motivo da rejeição (opcional, até 1000 caracteres)</label><textarea class="form-control" id="recomendacao-motivo" rows="2"></textarea><button class="btn btn-outline-danger mt-2" id="recomendacao-rejeitar" type="button">Rejeitar</button></div>
             </div>
-            <p id="recomendacao-decisao-feedback" class="treinos-feedback mt-3" role="status" aria-live="polite" tabindex="-1"></p>
-          </div>
-          <div class="panel-footer">Dia = ordem / 100 · Só rascunhos podem ser ajustados, aprovados ou rejeitados</div>
-        </div>
-      </section>
+            <div class="modal-footer"><button class="btn btn-outline-secondary" id="rec-item-cancel" type="button">Cancelar</button><button class="btn btn-primary" id="rec-item-submit" type="submit">Salvar ajuste</button></div>
+          </form>
+        </div></div>
+      </div>
       <section id="minhas-matriculas" aria-labelledby="minhas-matriculas-title" hidden>
         <div class="page-heading">
           <div><p class="eyebrow">ÁREA DO ALUNO</p><h1 id="minhas-matriculas-title">Minhas matrículas</h1><p class="page-description">Consulte todos os seus planos contratados, suas vigências e o histórico das suas matrículas.</p></div>
@@ -325,6 +333,11 @@
           <div id="meu-treino-error" class="list-state" role="alert" hidden><h3 id="meu-treino-error-title">Não foi possível carregar seu treino.</h3><p id="meu-treino-error-message"></p><button class="btn btn-primary" id="retry-meu-treino" type="button">Tentar novamente</button></div>
           <div id="meu-treino-content" hidden>
             <div id="meu-treino-summary" class="meu-treino-summary"></div>
+            <div id="meu-treino-checklist" class="meu-treino-summary meu-treino-checklist" hidden>
+              <p id="meu-treino-progresso" role="status" aria-live="polite" tabindex="-1"></p>
+              <button class="btn btn-primary" id="meu-treino-concluir" type="button">Concluir treino do dia</button>
+              <p id="meu-treino-armazenamento" class="meu-treino-notice"></p>
+            </div>
             <div id="meu-treino-exercicios"></div>
           </div>
           <div class="panel-footer">Treino atual definido pela academia · Data e horário em UTC</div>

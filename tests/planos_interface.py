@@ -416,6 +416,33 @@ for(const outcome of [null,400,409,500,502,'network']){
   await close('create');await modal.finishHide();
 }
 
+// TH-67: "Alunos ativos" counts ATIVA enrollments per plano (one per student), read after the list.
+{
+  const enrolments=[{id:'1',plano_id:'9223372036854775806',aluno_id:'9007199254740993',situacao:'ATIVA'},
+    {id:'2',plano_id:'9223372036854775806',aluno_id:'9007199254740993',situacao:'ATIVA'},
+    {id:'3',plano_id:'9223372036854775806',aluno_id:'12',situacao:'ATIVA'},
+    {id:'4',plano_id:'9223372036854775806',aluno_id:'13',situacao:'CANCELADA'},
+    {id:'5',plano_id:'202',aluno_id:'14',situacao:'INATIVA'}];
+  assert.deepEqual([...module.contarAtivos(enrolments)],[['9223372036854775806',2]]);
+  assert.equal(module.contarAtivos([{plano_id:1,aluno_id:'2',situacao:'ATIVA'}]),null);assert.equal(module.contarAtivos({}),null);
+  await setup([plan(),plan({id:'202',nome:'Anual'})],false);
+  const base=globalThis.fetch;let releaseEnrolments;
+  globalThis.fetch=async(url,options)=>{
+    if(url!=='/api/matriculas')return base(url,options);
+    calls.push({url,...options});return new Promise(resolve=>{releaseEnrolments=()=>resolve(response(wire(enrolments)));});
+  };
+  await module.visitPlanos();
+  assert.deepEqual(calls.map(call=>call.url),['/api/planos','/api/matriculas'],'Enrollments are read after the plans');
+  const counts=()=>e('planos-rows').children.map(row=>row.children[4].textContent);
+  assert.deepEqual(counts(),['Alunos ativosConsultando...','Alunos ativosConsultando...']);
+  assert.equal(e('create-plano').disabled,false,'The list does not wait for the count');
+  releaseEnrolments();await tick();
+  assert.deepEqual(counts(),['Alunos ativos2','Alunos ativos0']);
+  // Unavailable enrollments (here 404 from the double, also 403/500) only affect the column.
+  await setup([plan()]);await tick();
+  assert.deepEqual(counts(),['Alunos ativosIndisponível']);assert.equal(e('planos-error').hidden,true);
+}
+
 // Import the actual app graph; Planos cannot load before authentication settles.
 for(const status of [200,401,403]){
   fixture();location.hash='#planos';let releaseAuth;const order=[];
