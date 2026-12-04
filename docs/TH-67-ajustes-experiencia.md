@@ -48,6 +48,12 @@ Por isso a tela relê o detalhe antes de escolher a mensagem.
 - 204, 404, 405, 409 e 500 foram verificados com respostas simuladas, injetadas no
   fetch da suíte, como a TH-49 fez com a API simulada.
 
+Depois do merge da TH-68, a chamada real passou para o fim do bloco e aceita os dois
+servidores. Com a rota (build da `main`), o rascunho é excluído de verdade: a tela volta à
+lista com "Rascunho excluído.", e o servidor responde 404 ao detalhe. Em seguida, a suíte
+gera um rascunho equivalente, para os blocos seguintes verem os mesmos dados. Sem a rota
+(pacote antigo), vale a mensagem "Exclusão indisponível nesta versão do servidor.".
+
 ## 2. Ajuste de item em modal
 
 O ajuste de um exercício do rascunho abre um modal do Bootstrap local
