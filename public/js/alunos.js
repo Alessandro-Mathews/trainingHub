@@ -164,12 +164,27 @@ function render() {
     } else status.textContent = 'Indisponível';
     row.append(status, cell(formatAlunoDate(aluno.criado_em)));
     const actions = cell('');
+    // TH-66: ações numa linha só. "Editar" fica visível; as demais vão para um menu
+    // (dropdown Bootstrap local, navegável por teclado). Ao fechar o modal, o foco
+    // volta para o botão do menu, já que o item some com o menu fechado.
     const group = document.createElement('div');
-    group.className = 'd-flex flex-wrap gap-2';
+    group.className = 'row-actions';
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'btn btn-sm btn-outline-secondary row-actions-more';
+    more.dataset.action = 'menu';
+    more.setAttribute('data-bs-toggle', 'dropdown');
+    more.setAttribute('data-bs-popper-config', '{"strategy":"fixed"}');
+    more.setAttribute('aria-expanded', 'false');
+    more.setAttribute('aria-label', `Mais ações para ${name}`);
+    more.textContent = '⋯';
     const edit = button('Editar', () => openEdit(user, edit));
-    const change = button(user?.ativo === false ? 'Ativar' : 'Desativar', () => openStatus(user, change));
+    edit.className = 'btn btn-sm btn-outline-secondary';
+    const change = button(user?.ativo === false ? 'Ativar' : 'Desativar', () => openStatus(user, more));
+    change.className = 'dropdown-item';
     change.dataset.action = 'status';
-    const instructor = button('Instrutor responsável', () => openResponsavel(aluno, instructor));
+    const instructor = button('Instrutor responsável', () => openResponsavel(aluno, more));
+    instructor.className = 'dropdown-item';
     instructor.dataset.action = 'responsavel';
     instructor.setAttribute('aria-label', `Instrutor responsável por ${name}`);
     edit.setAttribute('aria-label', `Editar conta de ${name}`);
@@ -177,15 +192,27 @@ function render() {
     edit.dataset.unavailable = String(!user);
     const self = user?.ativo === true && user.id === context.userId;
     change.dataset.unavailable = String(!user || self);
+    const menu = document.createElement('ul');
+    menu.className = 'dropdown-menu dropdown-menu-end';
+    const entry = (...children) => {
+      const li = document.createElement('li');
+      li.append(...children);
+      menu.append(li);
+    };
+    entry(change);
     if (self) {
       const explanation = document.createElement('span');
       explanation.id = `aluno-self-${aluno.id}`;
-      explanation.className = 'small';
+      explanation.className = 'dropdown-item-text small';
       explanation.textContent = 'Você não pode desativar a própria conta.';
       change.setAttribute('aria-describedby', explanation.id);
-      actions.append(explanation);
+      entry(explanation);
     }
-    group.append(edit, change, instructor);
+    entry(instructor);
+    const dropdown = document.createElement('div');
+    dropdown.className = 'dropdown';
+    dropdown.append(more, menu);
+    group.append(edit, dropdown);
     actions.append(group);
     row.append(actions);
     rows.append(row);

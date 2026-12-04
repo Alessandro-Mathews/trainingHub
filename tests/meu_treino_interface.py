@@ -116,7 +116,10 @@ await setup({treino:treino({exercicios:[item({id:'95',nome:'D2-1',ordem:'201'}),
 assert.deepEqual(dayHeadings().map(node=>node.textContent),['Dia 1','Dia 2','Dia 3']);
 assert.equal(lists().length,3);
 assert.deepEqual(lists().map(list=>list.querySelectorAll('h4').map(node=>node.textContent)),[['D1-1','D1-2'],['D2-1','D2-2'],['D3-1']]);
-assert.deepEqual(lists()[1].querySelectorAll('span').map(node=>node.textContent),['1º de 2','2º de 2']);
+// TH-66: the rest button carries a decorative clock icon; the position badges are the other spans.
+const icons=lists()[1].querySelectorAll('span').filter(node=>node.getAttribute('aria-hidden')==='true');
+assert(icons.length>0);assert(icons.every(node=>node.className==='th-icon icon-relogio'&&node.textContent===''));
+assert.deepEqual(lists()[1].querySelectorAll('span').filter(node=>node.getAttribute('aria-hidden')!=='true').map(node=>node.textContent),['1º de 2','2º de 2']);
 assert.equal(lists()[0].getAttribute('aria-label'),'Exercícios do dia 1');
 // One ordem below 101 turns the whole treino into a simple list.
 await setup({treino:treino({exercicios:[item({id:'93',ordem:'100'}),item({id:'94',nome:'x',ordem:'101'})]})});
@@ -288,6 +291,51 @@ assert.equal(alertText(),'');advance(45000);assert.match(alertText(),/Descanso c
 await startButtons()[1].fire('click');await e('descanso-timer-close').fire('click');
 assert.equal(timerBox().hidden,true);assert.equal(clock.intervals.size,0);assert.equal(document.activeElement,startButtons()[1]);
 assert.equal(status(),'');advance(60000);assert.equal(vibrations.length,3);
+// TH-66: −30 s / +30 s move the end instant (or the paused remainder), clamped to [0, 1 h].
+{
+  const minus=()=>e('descanso-timer-minus'),plus=()=>e('descanso-timer-plus');
+  // Accessible name starts with the visible label (WCAG 2.5.3).
+  assert.equal(minus().textContent,'−30 s');assert.equal(minus().getAttribute('aria-label'),'−30 s: diminuir o descanso');
+  assert.equal(plus().textContent,'+30 s');assert.equal(plus().getAttribute('aria-label'),'+30 s: aumentar o descanso');
+  assert.equal(minus().type,'button');assert.equal(plus().type,'button');
+  // Running: +30 s / −30 s shift the end; the countdown keeps going from the new end.
+  await startButtons()[0].fire('click');advance(10000);assert.equal(display(),'01:20');
+  await plus().fire('click');assert.equal(display(),'01:50');assert.equal(status(),'Descanso ajustado. Restam 1 minuto e 50 segundos.');
+  assert.equal(clock.intervals.size,1);advance(1000);assert.equal(display(),'01:49');
+  await minus().fire('click');assert.equal(display(),'01:19');assert.equal(status(),'Descanso ajustado. Restam 1 minuto e 19 segundos.');
+  jump(9000);assert.equal(display(),'01:10');
+  // Paused: adjusts the frozen remainder; time stays frozen until resumed.
+  await toggle().fire('click');await minus().fire('click');assert.equal(display(),'00:40');assert.equal(clock.intervals.size,0);
+  clock.now+=60000;runIntervals();assert.equal(display(),'00:40');
+  await plus().fire('click');assert.equal(display(),'01:10');assert.equal(toggle().textContent,'Retomar');
+  await toggle().fire('click');advance(1000);assert.equal(display(),'01:09');
+  // Restart still uses the exercise's own rest, not the adjusted one.
+  await e('descanso-timer-restart').fire('click');assert.equal(display(),'01:30');
+  // Lower bound: never below 00:00; reaching it finishes the rest (notice, vibration, interval stopped).
+  const before=vibrations.length;
+  await startButtons()[1].fire('click');await minus().fire('click');assert.equal(display(),'00:15');
+  assert.equal(minus().disabled,false);minus().focus();await minus().fire('click');
+  assert.equal(display(),'00:00');assert.match(alertText(),/Descanso concluído: Remada\./);
+  assert.equal(clock.intervals.size,0);assert.equal(vibrations.length,before+1);assert.equal(minus().disabled,true);
+  // The focused button got disabled: focus moved to the main button instead of falling to <body>.
+  assert.equal(document.activeElement,toggle());
+  await minus().fire('click');assert.equal(display(),'00:00');assert.equal(vibrations.length,before+1);
+  // +30 s after the end starts a 30 s rest.
+  await plus().fire('click');assert.equal(display(),'00:30');assert.equal(alertText(),'');assert.equal(clock.intervals.size,1);
+  assert.equal(status(),'Descanso estendido. Restam 30 segundos.');assert.equal(minus().disabled,false);
+  advance(30000);assert.match(alertText(),/Descanso concluído: Remada\./);
+  // Paused down to zero also finishes instead of freezing at 00:00.
+  await startButtons()[1].fire('click');await toggle().fire('click');await minus().fire('click');await minus().fire('click');
+  assert.equal(display(),'00:00');assert.match(alertText(),/Descanso concluído/);assert.equal(clock.intervals.size,0);
+  // Upper bound: never above 60:00; +30 s is disabled there and a stray click changes nothing.
+  await startButtons()[0].fire('click');
+  plus().focus();for(let index=0;index<120;index++)await plus().fire('click');
+  assert.equal(display(),'60:00');assert.equal(plus().disabled,true);assert.equal(status(),'Descanso ajustado. Restam 60 minutos.');
+  assert.equal(document.activeElement,toggle());
+  await plus().fire('click');assert.equal(display(),'60:00');
+  advance(1000);assert.equal(display(),'59:59');assert.equal(plus().disabled,false);
+  await e('descanso-timer-close').fire('click');assert.equal(clock.intervals.size,0);
+}
 // Leaving the area closes a running timer.
 await startButtons()[0].fire('click');module.leaveMeuTreino();assert.equal(timerBox().hidden,true);assert.equal(clock.intervals.size,0);
 // The refresh keeps a running timer; the server is never told about it.

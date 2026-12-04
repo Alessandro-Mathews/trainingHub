@@ -17,6 +17,19 @@ let denied = false;
 let exercicios = new Map();
 let dialog = null;
 const openers = new Map();
+// TH-66: "Ver mais" só aparece quando a descrição passa das 2 linhas do line-clamp. A medida
+// (scrollHeight × clientHeight) é feita depois de renderizar e de novo ao redimensionar a janela.
+let descriptionToggles = [];
+let resizeTimer = null;
+
+function syncDescriptionToggles() {
+  for (const { content, toggle } of descriptionToggles) {
+    if (!content.isConnected) continue;
+    // Aberta, a descrição não está truncada; o controle fica para permitir resumir de novo.
+    if (toggle.getAttribute('aria-expanded') === 'true') toggle.hidden = false;
+    else toggle.hidden = !(content.scrollHeight > content.clientHeight + 1);
+  }
+}
 
 // Only these roles manage the catalog. The API remains the authority; this only hides actions.
 function canManage() {
@@ -130,16 +143,21 @@ function row(exercicio) {
   content.className = 'planos-description';
   if (exercicio.descricao) {
     content.id = `exercicio-description-${exercicio.id}`;
-    const expand = button('Mostrar descrição completa', () => {
+    const label = (expanded) => `${expanded ? 'Ver menos' : 'Ver mais'}: descrição de ${exercicio.nome}`;
+    const expand = button('Ver mais', () => {
       const expanded = expand.getAttribute('aria-expanded') !== 'true';
       content.classList.toggle('is-expanded', expanded);
       expand.setAttribute('aria-expanded', String(expanded));
-      expand.textContent = expanded ? 'Resumir descrição' : 'Mostrar descrição completa';
+      expand.setAttribute('aria-label', label(expanded));
+      expand.textContent = expanded ? 'Ver menos' : 'Ver mais';
     });
     expand.className = 'btn btn-link planos-description-toggle';
+    expand.hidden = true;
     expand.setAttribute('aria-expanded', 'false');
     expand.setAttribute('aria-controls', content.id);
+    expand.setAttribute('aria-label', label(false));
     description.append(expand);
+    descriptionToggles.push({ content, toggle: expand });
   }
   const status = cell('Status', '');
   const badge = status.children[1];
@@ -165,11 +183,13 @@ function render() {
   if (!ready) return;
   const visible = [...exercicios.values()].filter(matches);
   const rows = document.createDocumentFragment();
+  descriptionToggles = [];
   for (const exercicio of visible) rows.append(row(exercicio));
   element('exercicios-rows').replaceChildren(rows);
   element('exercicios-error').hidden = true;
   element('exercicios-state').hidden = visible.length !== 0;
   element('exercicios-table-container').hidden = visible.length === 0;
+  syncDescriptionToggles();
   const message = document.createElement('p');
   if (exercicios.size === 0) {
     message.textContent = 'Nenhum exercício cadastrado';
@@ -409,6 +429,10 @@ export function initExercicios(authContext) {
   dialog = null;
   if (!initialized) {
     initialized = true;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(syncDescriptionToggles, 150);
+    });
     const options = document.createDocumentFragment();
     for (const grupo of GRUPOS) {
       for (const target of ['filter', 'form']) {

@@ -276,7 +276,7 @@ for(const hash of ['', '#dashboard','#alunos','#planos','#matriculas','#minhas-m
   for(const page of ['dashboard','exercicios','treinos','recomendacoes'])
     assert.equal(document.querySelectorAll('[data-page]').find(link=>link.dataset.page===page).hidden,false);
   assert.equal(document.querySelector('.admin-context').textContent,'Painel administrativo');
-  for(const item of document.querySelectorAll('.modules-label, .nav-item.unavailable'))assert.equal(item.hidden,item.getAttribute('aria-disabled')==='true');
+  for(const item of document.querySelectorAll('.modules-label, .nav-item.unavailable'))assert.equal(item.hidden,false);
 }
 for(const role of ['ADMIN','GESTOR']){
   const app=await setupApp(role,'#alunos');

@@ -26,7 +26,6 @@ let authContext = null;
 function navigate(moveFocus = true) {
   const requested = location.hash.slice(1);
   const student = authContext?.role === 'ALUNO';
-  const instructor = authContext?.role === 'INSTRUTOR';
   const available = authContext ? rolePages[authContext.role] : administrativePages;
   const page = available.includes(requested) ? requested : student ? 'minhas-matriculas' : 'dashboard';
   for (const name of pages) document.getElementById(name).hidden = name !== page;
@@ -37,10 +36,7 @@ function navigate(moveFocus = true) {
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  for (const item of document.querySelectorAll('.modules-label, .nav-item.unavailable')) {
-    // Os itens "Em breve" (aria-disabled) são de gestão; o INSTRUTOR não os usaria.
-    item.hidden = student || (instructor && item.getAttribute('aria-disabled') === 'true');
-  }
+  for (const item of document.querySelectorAll('.modules-label, .nav-item.unavailable')) item.hidden = student;
   for (const label of document.querySelectorAll('.admin-context')) label.textContent = student ? 'Área do aluno' : 'Painel administrativo';
   const title = { dashboard: 'Dashboard', academias: 'Academias', alunos: 'Alunos', instrutores: 'Instrutores', planos: 'Planos', matriculas: 'Matrículas', exercicios: 'Exercícios', treinos: 'Treinos', recomendacoes: 'Recomendações', 'minhas-matriculas': 'Minhas matrículas', 'meu-treino': 'Meu treino' }[page];
   document.getElementById('page-context').textContent = title;

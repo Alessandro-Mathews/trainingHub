@@ -21,9 +21,14 @@ identidade da TH-21: cores, logo `public/images/traininghub-logo.png` e slogan
 | `public/login.html` | Painel da marca + cartão do formulário. O formulário, seus IDs e atributos não mudaram. |
 | `public/js/dashboard.js` | Novo. Saudação, contadores e atalhos do Dashboard. Só lê rotas já existentes e escreve com `textContent`. |
 | `public/js/app.js` | Menu por perfil (ver abaixo). `loadAcademias()` só para ADMIN. |
-| `public/js/recomendacoes.js`, `matriculas.js`, `minhas-matriculas.js` | Uma linha cada: `setAttribute('data-status', ...)` no badge, só para a cor por situação. |
+| `public/js/recomendacoes.js`, `matriculas.js` | Uma linha cada: `setAttribute('data-status', ...)` no badge, só para a cor por situação. |
+| `public/js/minhas-matriculas.js` | Badge com `data-status` e, no card, cabeçalho e bloco de destaque (validade e dias restantes). Validação, requisição e campos do `dl` não mudaram. |
+| `public/js/exercicios.js` | "Ver mais"/"Ver menos" só quando a descrição está truncada (ver "Componentes"). |
+| `public/js/alunos.js` | Ações da linha: "Editar" + menu "⋯" (dropdown Bootstrap) com "Desativar/Ativar" e "Instrutor responsável". Handlers, `data-action`, `aria-label` e regras de bloqueio não mudaram. |
+| `public/js/meu-treino.js` | Ícone de relógio em "Iniciar descanso" e botões −30 s / +30 s no cronômetro da TH-65. |
 | `tests/interface_web.mjs` | Asserção do GESTOR sobre Academias ajustada (ver "Testes"). |
 | `tests/minhas_matriculas_interface.py` | Asserção de navegação do INSTRUTOR ajustada (ver "Testes"). |
+| `tests/exercicios_interface.py`, `alunos_interface.py`, `aluno_instrutor_interface.py`, `meu_treino_interface.py` | Casos novos e ajustes pontuais (ver "Testes"). |
 
 ## Menu por perfil
 
@@ -40,7 +45,9 @@ responderiam 403.
 
 - Uma rota fora da lista do perfil (por exemplo, `#alunos` para o INSTRUTOR)
   redireciona para `#dashboard` com `location.replace`.
-- Os itens "Em breve" (Usuários, Perfis) ficam ocultos para INSTRUTOR e ALUNO.
+- Os itens "Em breve" (Usuários, Perfis) continuam no menu de ADMIN, GESTOR e
+  INSTRUTOR, como antes. São itens desabilitados (`aria-disabled`, sem link), com
+  um selo "Em breve" discreto. O ALUNO não os vê, como antes.
 - Antes, INSTRUTOR e GESTOR carregavam `/api/academias` no Dashboard e recebiam
   403. Agora só o ADMIN consulta.
 
@@ -58,6 +65,26 @@ responderiam 403.
 - Os atalhos têm `data-roles`; o INSTRUTOR vê Recomendações, Treinos e
   Exercícios. ADMIN e GESTOR também veem Alunos, Matrículas e Planos.
 - Se um contador falhar, ele mostra "—" e "Indisponível no momento".
+
+## Card da matrícula (área do aluno)
+
+Cada card de `#minhas-matriculas` mostra em destaque:
+
+- o nome do plano e a situação (badge com texto);
+- a validade (data de fim) ou, se cancelada, a data do cancelamento;
+- os dias restantes, calculados no navegador a partir de `data_fim` (UTC).
+
+| Situação (do servidor) | Bloco de dias |
+| --- | --- |
+| ATIVA | Dias até `data_fim`, arredondados para cima; nunca negativo. Fundo verde. |
+| INATIVA, início no futuro | "Começa em N dias" |
+| INATIVA, já encerrada | "0 encerrada" |
+| CANCELADA | "0 cancelada" |
+
+- O `dl` com valor, duração, início, fim, cancelamento e criação continua igual
+  e virou detalhe secundário, em duas colunas.
+- O visual novo vale só dentro de `#minhas-matriculas`. As Recomendações
+  reaproveitam `minhas-matriculas-grid` e `minha-matricula-card` e não mudaram.
 
 ## Design tokens
 
@@ -88,16 +115,55 @@ Todos em `:root`, no topo de `public/css/style.css`.
   ativo tem barra verde, fundo tingido e `aria-current="page"`. Abaixo de 992 px
   a sidebar vira offcanvas aberto pelo botão de menu da topbar.
 - **Tabelas:** cabeçalho discreto em caixa alta. A partir de 1200 px ele fica
-  fixo sob a topbar. Planos, Matrículas e Recomendações viram cartões abaixo de
-  576 px. As demais tabelas rolam dentro do painel.
+  fixo sob a topbar. Planos, Matrículas, Recomendações, Alunos e Instrutores
+  viram cartões abaixo de 576 px. As demais tabelas rolam dentro do painel.
+- **Ações de linha (Alunos):** tudo numa linha. "Editar" é o botão visível
+  (`btn-sm`); "Desativar/Ativar" e "Instrutor responsável" ficam no menu "⋯".
+  - O menu é o dropdown do Bootstrap local: abre com Enter/Espaço, navega com
+    as setas e fecha com Esc. O botão "⋯" tem `aria-label` "Mais ações para
+    {nome}" e `aria-expanded`.
+  - Os itens são os mesmos botões de antes (mesmos `data-action`, `aria-label`
+    e bloqueios). A explicação "Você não pode desativar a própria conta." fica
+    dentro do menu, abaixo do item que ela descreve (`aria-describedby`).
+  - Ao fechar o modal aberto por um item do menu, o foco volta para o "⋯".
+  - O menu usa `strategy: fixed` do Popper para não ser cortado pela rolagem
+    da tabela.
+  - No celular, a linha vira card: nome e situação no topo, e-mail e data
+    abaixo, ações no rodapé.
+  - Instrutores só tem "Editar" e "Desativar", que já cabem numa linha; lá não
+    há menu. A tela ganhou só o card no celular.
 - **Badges de situação:** cor por `data-status` (Ativa/Aprovada verde, Rascunho
   âmbar, Rejeitada/Cancelada vermelho, Inativa neutro). Sempre com texto e
   marcador; a cor nunca é a única informação.
+- **Descrições longas (Exercícios):** limitadas a 2 linhas com `line-clamp`.
+  O botão "Ver mais"/"Ver menos" é um texto pequeno e cinza, alinhado ao texto,
+  com `aria-expanded`, `aria-controls` e `aria-label` com o nome do exercício.
+  - Ele só aparece quando a descrição está de fato truncada: depois de
+    renderizar, `exercicios.js` compara `scrollHeight` com `clientHeight`.
+  - A medida é refeita no `resize` da janela, com debounce de 150 ms.
+  - Descrições curtas e exercícios sem descrição não têm controle.
+  - Planos tem o mesmo controle e recebeu só o visual novo (CSS). A lógica de
+    `planos.js` não foi alterada: lá o controle continua sempre visível, com o
+    texto "Mostrar descrição completa".
 - **Estados vazios e de erro:** ícone e texto.
 - **Formulários e modais:** controles de 44 px, anel de foco verde, botões e
   mensagens padronizados.
 - **Treino (aluno e recomendação):** cartão por exercício, grupo muscular em
   destaque, "séries × repetições" grande e dias separados.
+- **Cronômetro de descanso (TH-65):** "Iniciar descanso" tem ícone de relógio
+  (SVG local em `--icon-relogio`, `aria-hidden`). O painel ganhou "−30 s" e
+  "+30 s" ao lado do tempo, com `aria-label` "−30 s: diminuir o descanso" e
+  "+30 s: aumentar o descanso" (o nome acessível começa pelo rótulo visível).
+  - Se o botão focado fica desabilitado (0 ou 60:00), o foco passa para o
+    botão principal, em vez de cair no `body`.
+  - Os botões movem o instante de término (ou o restante, se pausado). O
+    restante fica entre 0 e 1 hora.
+  - Chegar a 0 conclui o descanso, com o mesmo aviso, vibração e som de antes.
+    "−30 s" fica desabilitado em 0 e "+30 s" em 60:00.
+  - "+30 s" depois de concluído inicia um descanso de 30 s.
+  - "Reiniciar" continua usando o descanso do exercício, não o ajustado.
+  - Cada ajuste é anunciado na região `aria-live` ("Descanso ajustado. Restam
+    ...").
 
 ## Acessibilidade
 
@@ -108,17 +174,34 @@ Todos em `:root`, no topo de `public/css/style.css`.
 
 ## Telas
 
-| Tela | Print |
+Cada tela foi capturada a 1440 px e a 375 px, em `docs/img/`.
+
+| Tela | 1440 px | 375 px |
+| --- | --- | --- |
+| Login | ![Login](img/th66-login-1440.png) | ![Login no celular](img/th66-login-375.png) |
+| Dashboard (ADMIN) | ![Dashboard (ADMIN)](img/th66-dashboard-admin-1440.png) | ![Dashboard (ADMIN) no celular](img/th66-dashboard-admin-375.png) |
+| Alunos | ![Alunos](img/th66-alunos-1440.png) | ![Alunos no celular](img/th66-alunos-375.png) |
+| Instrutores | ![Instrutores](img/th66-instrutores-1440.png) | ![Instrutores no celular](img/th66-instrutores-375.png) |
+| Planos | ![Planos](img/th66-planos-1440.png) | ![Planos no celular](img/th66-planos-375.png) |
+| Matrículas | ![Matrículas](img/th66-matriculas-1440.png) | ![Matrículas no celular](img/th66-matriculas-375.png) |
+| Exercícios (INSTRUTOR) | ![Exercícios (INSTRUTOR)](img/th66-exercicios-1440.png) | ![Exercícios (INSTRUTOR) no celular](img/th66-exercicios-375.png) |
+| Treinos (INSTRUTOR) | ![Treinos (INSTRUTOR)](img/th66-treinos-1440.png) | ![Treinos (INSTRUTOR) no celular](img/th66-treinos-375.png) |
+| Recomendações (INSTRUTOR) | ![Recomendações (INSTRUTOR)](img/th66-recomendacoes-1440.png) | ![Recomendações (INSTRUTOR) no celular](img/th66-recomendacoes-375.png) |
+| Meu treino (ALUNO) | ![Meu treino (ALUNO)](img/th66-meu-treino-1440.png) | ![Meu treino (ALUNO) no celular](img/th66-meu-treino-375.png) |
+| Minhas matrículas (ALUNO) | ![Minhas matrículas (ALUNO)](img/th66-minhas-matriculas-1440.png) | ![Minhas matrículas (ALUNO) no celular](img/th66-minhas-matriculas-375.png) |
+
+Capturas extras:
+
+| Conteúdo | Arquivo |
 | --- | --- |
-| Login (1440 px) | ![Login](img/th66-login-1440.png) |
-| Login (375 px) | ![Login celular](img/th66-login-375.png) |
-| Dashboard do ADMIN | ![Dashboard ADMIN](img/th66-dashboard-admin-1440.png) |
 | Dashboard do INSTRUTOR (375 px) | ![Dashboard INSTRUTOR](img/th66-dashboard-instrutor-375.png) |
-| Menu do INSTRUTOR (375 px) | ![Menu INSTRUTOR](img/th66-menu-instrutor-375.png) |
-| Matrículas | ![Matrículas](img/th66-matriculas-1440.png) |
-| Planos (375 px, cartões) | ![Planos celular](img/th66-planos-375.png) |
-| Revisão de recomendação | ![Recomendação](img/th66-recomendacao-rascunho-1440.png) |
-| Meu treino (375 px) | ![Meu treino](img/th66-meu-treino-375.png) |
+| Menu do INSTRUTOR aberto (375 px) | ![Menu INSTRUTOR](img/th66-menu-instrutor-375.png) |
+| Revisão de recomendação (1440 px) | ![Recomendação](img/th66-recomendacao-rascunho-1440.png) |
+| Revisão de recomendação (375 px) | ![Recomendação celular](img/th66-recomendacao-rascunho-375.png) |
+| Alunos com o menu "⋯" aberto (1440 px) | ![Menu de ações](img/th66-alunos-menu-1440.png) |
+| Alunos com o menu "⋯" aberto (375 px) | ![Menu de ações no celular](img/th66-alunos-menu-375.png) |
+| Cronômetro com −30 s / +30 s (1440 px) | ![Cronômetro](img/th66-meu-treino-descanso-1440.png) |
+| Cronômetro com −30 s / +30 s (375 px) | ![Cronômetro no celular](img/th66-meu-treino-descanso-375.png) |
 
 Os prints usam o banco de teste das suítes de interface. Nomes como
 `<img src=x ...>` são dados de teste de XSS, exibidos como texto.
@@ -136,12 +219,37 @@ matriz de autorização:
    (Dashboard, Exercícios, Treinos, Recomendações) e os ocultos. ADMIN e
    GESTOR seguem com a asserção original.
 
+3. `tests/exercicios_interface.py` (TH-48): nenhuma asserção existente mudou.
+   A suíte não verificava esse controle; foram acrescentados:
+   - um modelo mínimo de layout no DOM de teste (`scrollHeight`/`clientHeight`,
+     2 linhas visíveis) e a captura do `resize` em `window`;
+   - um bloco que verifica: descrição longa mostra "Ver mais", que expande
+     ("Ver menos", `aria-expanded="true"`); descrição curta fica sem controle;
+     sem descrição não há botão; o `resize` esconde e mostra de novo o controle.
+
+4. Menu "⋯" de Alunos:
+   - `tests/alunos_interface.py`: `rowButtons()` passou a ignorar também o
+     botão do menu (`data-action="menu"`), que não é uma ação da linha. Os
+     índices e as asserções de bloqueio continuam iguais. Casos novos: ordem
+     dos botões, atributos do dropdown, itens em `li`, explicação de
+     autodesativação dentro do menu.
+   - `tests/aluno_instrutor_interface.py`: duas asserções de foco ao fechar o
+     modal agora esperam o botão "⋯" (antes, o item "Instrutor responsável",
+     que fica oculto com o menu fechado).
+
+5. Meu treino:
+   - `tests/meu_treino_interface.py`: a asserção que lista os `span` de posição
+     ("1º de 2"...) ignora os ícones decorativos (`aria-hidden`).
+   - Casos novos para −30 s / +30 s com o relógio simulado: ajuste rodando e
+     pausado, limite inferior (conclui), "+30 s" após concluir, limite de
+     60:00, "Reiniciar" com a duração original e textos/`aria-label`.
+
 ## Validação local
 
 O build local está bloqueado; a validação usou o pacote
 `C:\Projetos\traininghub-bin-58`, copiado para `build/`.
 
-- 29 suítes Python do CI: todas passam.
+- 31 suítes Python do CI (após o merge da `main` com a TH-65 e a TH-51/60/61): todas passam.
 - Checagem visual em Chrome headless com servidor e banco temporários:
   - 35 capturas, de todas as telas e perfis, a 375 e a 1440 px;
   - sem rolagem horizontal da página;

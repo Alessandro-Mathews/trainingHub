@@ -166,6 +166,8 @@ async function setup(){
 }
 const action=(index=0)=>e('alunos-rows').children[index].querySelectorAll('button').find(item=>item.dataset.action==='responsavel');
 const open=(index=0)=>action(index).fire('click');
+// TH-66: the action lives in the row's "⋯" dropdown; focus returns to that menu toggle.
+const menuToggle=(index=0)=>e('alunos-rows').children[index].querySelectorAll('button').find(item=>item.dataset.action==='menu');
 const choose=async id=>{e('aluno-responsavel-select').value=id;await e('aluno-responsavel-select').fire('change');};
 const submit=()=>e('aluno-responsavel-form').fire('submit');
 const close=()=>window.bootstrap.Modal.getInstance(e('aluno-responsavel-modal')).hide();
@@ -184,7 +186,7 @@ assert.equal(e('aluno-responsavel-feedback').getAttribute('aria-live'),'polite')
 assert(root.querySelectorAll('label').some(item=>item.getAttribute('for')==='aluno-responsavel-select'));
 assert.match(e('aluno-responsavel-modal').children.find(item=>item.tagName==='div').getAttribute('class'),/modal-dialog-scrollable/);
 assert.match(e('alunos-table-container').getAttribute('class'),/table-responsive/);
-const opener=action();await open();
+const opener=menuToggle();await open();
 assert.equal(calls.length,7,'Four GETs per modal');
 assert.deepEqual(calls.slice(3).map(item=>item.url).sort(),['/api/alunos/301/instrutor','/api/instrutores',`/api/usuarios?academia_id=${academy}`,'/api/perfis'].sort());
 assert.equal(e('aluno-responsavel-aluno').textContent,'Aluno A');
@@ -213,7 +215,7 @@ await close();
 // Bootstrap ignores show() during its asynchronous hide transition. Keep the
 // section locked until the actual hidden event, including after late A reads.
 await setup();getHold=deferred();const transitionRead=getHold;
-const transitionOpener=action();const transitionOpening=open();await tick();
+const transitionOpener=menuToggle();const transitionOpening=open();await tick();
 const transitionModal=window.bootstrap.Modal.getInstance(e('aluno-responsavel-modal'));
 transitionModal.deferHide=true;const beforeTransition=calls.length;await close();
 assert.equal(action(1).disabled,true,'I1: B must remain disabled until hidden');

@@ -139,6 +139,7 @@
   --icon-shield: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/><path d='M9 12l2 2 4-4'/></svg>");
   --icon-pulse: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 12h-4l-3 8-6-16-3 8H2'/></svg>");
   --icon-database: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><ellipse cx='12' cy='5' rx='8' ry='3'/><path d='M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'/></svg>");
+  --icon-relogio: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg>");
   --icon-menu: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6h16M4 12h16M4 18h16'/></svg>");
   --icon-logout: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'/></svg>");
 }
@@ -177,6 +178,7 @@ h2 { font-size: var(--th-text-lg); font-weight: var(--th-weight-semibold); line-
 .icon-shield { --th-icon: var(--icon-shield); }
 .icon-pulse { --th-icon: var(--icon-pulse); }
 .icon-database { --th-icon: var(--icon-database); }
+.icon-relogio { --th-icon: var(--icon-relogio); }
 /* Ícone em "ladrilho": fundo claro e traço por cima. */
 .metric-top .th-icon, .card-label .th-icon, .auth-highlights .th-icon {
   position: relative; width: 38px; height: 38px; -webkit-mask: none; mask: none; border-radius: var(--th-radius-md); background: var(--th-success-bg); }
@@ -244,7 +246,10 @@ a.nav-item:hover .nav-symbol { color: var(--th-surface); }
 .nav-item.unavailable { color: var(--th-text-on-dark-muted); cursor: default; }
 .nav-item.unavailable .nav-symbol { --th-icon: var(--icon-usuarios); }
 .nav-item.unavailable:last-of-type .nav-symbol { --th-icon: var(--icon-shield); }
-.nav-item small { font-size: .6875rem; margin-left: auto; border: 1px solid var(--th-navy-700); color: var(--th-text-on-dark-muted); padding: 1px 8px; border-radius: var(--th-radius-pill); white-space: nowrap; }
+.nav-item.unavailable { user-select: none; }
+.nav-item.unavailable .nav-symbol { opacity: .7; }
+/* "Em breve": selo discreto; o item é só informativo (aria-disabled, sem link). */
+.nav-item small { margin-left: auto; padding: 2px 7px; border-radius: var(--th-radius-pill); background: var(--th-on-dark-hover); color: var(--th-text-on-dark-muted); font-size: .625rem; font-weight: var(--th-weight-semibold); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .sidebar-footer { margin-top: auto; padding: var(--th-space-6) var(--th-space-3) 0; border-top: 1px solid var(--th-navy-800); color: var(--th-text-on-dark-muted); font-size: var(--th-text-xs); line-height: 1.7; }
 .footer-mark { display: block; width: 28px; height: 3px; border-radius: 2px; background: var(--th-accent); margin-bottom: var(--th-space-3); }
 
@@ -349,6 +354,8 @@ main { max-width: 1440px; margin: auto; padding: var(--th-space-8); }
 .status-badge[data-status="REJEITADA"], .status-badge[data-status="CANCELADA"], #recomendacao-status-badge[data-status="REJEITADA"] { color: var(--th-danger-text); background: var(--th-danger-bg); border-color: var(--th-danger-border); }
 
 /* Mensagens: as áreas de retorno dos módulos viram um aviso padronizado quando têm texto. */
+/* Feedback vazio não ocupa espaço (o .pt-3 do Bootstrap deixava uma faixa acima das tabelas). */
+main [id$="-feedback"]:empty:not(.auth-feedback) { margin: 0; padding: 0 !important; }
 main [id$="-feedback"]:not(:empty):not(.auth-feedback), main [id$="-registration-info"]:not(:empty), .modal [id$="-feedback"]:not(:empty) {
   margin: var(--th-space-3) 0; padding: 10px 14px; border: 1px solid var(--th-info-border); border-left-width: 4px; border-radius: var(--th-radius-sm);
   background: var(--th-info-bg); color: var(--th-info-text); font-size: var(--th-text-sm); overflow-wrap: anywhere; }
@@ -397,7 +404,13 @@ textarea.form-control { min-height: 96px; }
 .planos-mobile-label, .matriculas-mobile-label { display: none; }
 .planos-description { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
 .planos-description.is-expanded { display: block; }
-.planos-description-toggle { display: block; padding: 6px 0; min-height: 0; white-space: normal; color: var(--th-accent-text); text-align: left; }
+/* "Ver mais": botão de texto pequeno e discreto, alinhado ao texto (Exercícios e Planos). */
+.table .btn.planos-description-toggle, .btn.planos-description-toggle {
+  --bs-btn-color: var(--th-text-muted); --bs-btn-hover-color: var(--th-text); --bs-btn-active-color: var(--th-text);
+  display: inline-flex; align-items: center; min-height: 24px; margin: 2px 0 0; padding: 0; border: 0;
+  font-size: var(--th-text-xs); font-weight: var(--th-weight-semibold); line-height: 1.4; text-decoration: none; text-align: left; white-space: nowrap; }
+.btn.planos-description-toggle:hover, .btn.planos-description-toggle:active { text-decoration: none; }
+.btn.planos-description-toggle[hidden] { display: none; }
 #planos-uncertain, #planos-feedback, [id^="plano-"][id$="feedback"] { overflow-wrap: anywhere; }
 .matriculas-table { width: 100%; table-layout: fixed; }
 .matriculas-table thead th { padding: var(--th-space-3) 10px; white-space: normal; }
@@ -410,8 +423,18 @@ textarea.form-control { min-height: 96px; }
 #matriculas .btn, [id^="matricula-"][id$="modal"] .btn { min-height: var(--th-control-height); }
 [id^="matricula-"][id$="modal"] .form-select { max-width: 100%; }
 #matriculas-uncertain, #matriculas-feedback, #matriculas-auxiliary-warning { overflow-wrap: anywhere; }
+/* TH-66: ações de linha numa linha só ("Editar" + menu "⋯"). */
+.row-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--th-space-2); }
+.row-actions .btn { white-space: nowrap; }
+.row-actions-more { min-width: 36px; font-weight: var(--th-weight-bold); letter-spacing: .05em; line-height: 1; }
+.row-actions .dropdown-menu { min-width: 14rem; padding: var(--th-space-1) 0; border-color: var(--th-border); border-radius: var(--th-radius-md); box-shadow: var(--th-shadow-md); font-size: var(--th-text-sm); }
+.row-actions .dropdown-item { padding: 8px var(--th-space-4); color: var(--th-text); }
+.row-actions .dropdown-item:hover, .row-actions .dropdown-item:focus-visible { background: var(--th-neutral-bg); color: var(--th-text); }
+.row-actions .dropdown-item:disabled { color: var(--th-text-muted); }
+.row-actions .dropdown-item-text { max-width: 16rem; padding: 0 var(--th-space-4) var(--th-space-2); color: var(--th-text-muted); white-space: normal; }
 /* TH-65: cronômetro de descanso do "Meu treino" (painel fixo no rodapé; cartão flutuante a partir de 992 px). */
-.meu-treino-descanso { margin-top: var(--th-space-4); width: 100%; }
+.meu-treino-descanso { display: inline-flex; align-items: center; justify-content: center; gap: var(--th-space-2); margin-top: var(--th-space-4); width: 100%; }
+.meu-treino-descanso .th-icon { width: 18px; height: 18px; }
 #meu-treino.has-descanso-timer { padding-bottom: 240px; }
 .descanso-timer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; display: grid; gap: var(--th-space-1); padding: var(--th-space-3) var(--th-space-4) calc(var(--th-space-3) + env(safe-area-inset-bottom)); background: var(--th-surface); border-top: 4px solid var(--th-accent); box-shadow: var(--th-shadow-lg); }
 .descanso-timer[hidden] { display: none; }
@@ -424,6 +447,10 @@ textarea.form-control { min-height: 96px; }
 .descanso-timer-alert:empty { display: none; }
 .descanso-timer-actions { display: flex; gap: var(--th-space-2); }
 .descanso-timer-actions .btn { flex: 1 1 0; min-width: 0; min-height: var(--th-control-height); }
+/* TH-66: −30 s / +30 s ao lado do tempo restante. */
+.descanso-timer-adjust { display: flex; align-items: center; justify-content: center; gap: var(--th-space-3); }
+.descanso-timer-adjust .descanso-timer-display { flex: 0 1 auto; min-width: 5ch; }
+.descanso-timer-adjust .btn { flex: 0 0 auto; min-width: 64px; min-height: var(--th-control-height); padding-inline: var(--th-space-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ==========================================================================
    Cards: matrículas do aluno, Meu treino e Recomendações
@@ -437,6 +464,25 @@ textarea.form-control { min-height: 96px; }
 .minha-matricula-card dl { display: grid; gap: var(--th-space-3); margin: var(--th-space-4) 0 0; }
 .minha-matricula-card dt { color: var(--th-text-muted); font-size: var(--th-text-xs); font-weight: var(--th-weight-semibold); text-transform: uppercase; letter-spacing: .05em; }
 .minha-matricula-card dd { margin: 2px 0 0; font-size: var(--th-text-sm); line-height: 1.5; }
+/* Área do aluno: card da matrícula maior, com plano, situação, validade e dias restantes em destaque. */
+#minhas-matriculas-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: var(--th-space-5); }
+#minhas-matriculas .minha-matricula-card { display: flex; flex-direction: column; gap: var(--th-space-5); padding: var(--th-space-6); border-top: 4px solid var(--th-border-strong); }
+#minhas-matriculas .minha-matricula-card:has([data-status="ATIVA"]) { border-top-color: var(--th-accent); }
+.minha-matricula-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--th-space-3); min-width: 0; }
+#minhas-matriculas .minha-matricula-header h2 { margin: 0; font-family: var(--th-font-display); font-size: var(--th-text-xl); font-weight: var(--th-weight-bold); line-height: 1.25; min-width: 0; }
+.minha-matricula-header .status-badge { flex-shrink: 0; margin-top: 2px; }
+.minha-matricula-destaque { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--th-space-3); }
+.minha-matricula-stat { min-width: 0; padding: var(--th-space-4); border-radius: var(--th-radius-md); background: var(--th-bg); border: 1px solid var(--th-border); }
+.minha-matricula-stat-label { margin: 0 0 var(--th-space-1); color: var(--th-text-muted); font-size: var(--th-text-xs); font-weight: var(--th-weight-semibold); text-transform: uppercase; letter-spacing: .05em; }
+.minha-matricula-stat-value { margin: 0; font-family: var(--th-font-display); font-size: var(--th-text-xl); font-weight: var(--th-weight-bold); line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.minha-matricula-stat-dias .minha-matricula-stat-value { font-size: var(--th-text-metric); line-height: 1; }
+.minha-matricula-stat-value span { font-family: var(--th-font); font-size: var(--th-text-sm); font-weight: var(--th-weight-semibold); color: var(--th-text-muted); }
+.minha-matricula-stat-dias.is-active { background: var(--th-success-bg); border-color: var(--th-green-200); }
+.minha-matricula-stat-dias.is-active .minha-matricula-stat-value { color: var(--th-accent-text); }
+/* Detalhes do contrato: secundários, em duas colunas e com texto menor. */
+#minhas-matriculas .minha-matricula-detalhes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--th-space-3) var(--th-space-4); margin: 0; padding-top: var(--th-space-4); border-top: 1px solid var(--th-border); }
+#minhas-matriculas .minha-matricula-detalhes dt { font-size: .6875rem; }
+#minhas-matriculas .minha-matricula-detalhes dd { font-size: var(--th-text-sm); color: var(--th-text-muted); }
 #minhas-matriculas .btn, #meu-treino .btn, #treinos .btn, #recomendacoes .btn { min-height: var(--th-control-height); white-space: normal; }
 #minhas-matriculas-feedback, #minhas-matriculas-error-message { overflow-wrap: anywhere; }
 
@@ -521,8 +567,27 @@ textarea.form-control { min-height: 96px; }
   .planos-table tbody td, .matriculas-table tbody td { display: block; width: 100%; max-width: none; padding: 6px 0; border: 0; }
   .planos-mobile-label, .matriculas-mobile-label { display: block; font-size: var(--th-text-xs); font-weight: var(--th-weight-semibold); text-transform: uppercase; letter-spacing: .05em; color: var(--th-text-muted); margin-bottom: 2px; }
   #matriculas-uncertain .btn { white-space: normal; }
+  /* TH-66: Alunos e Instrutores viram cards; ações no rodapé do card. */
+  #alunos-table-container, #instrutores-table-container { overflow: visible; }
+  #alunos-table-container .table, #instrutores-table-container .table { min-width: 0; display: block; }
+  #alunos-table-container thead, #instrutores-table-container thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #alunos-rows, #instrutores-rows { display: block; }
+  #alunos-rows tr, #instrutores-rows tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--th-space-3); row-gap: 2px; padding: var(--th-space-4); border-bottom: 1px solid var(--th-border); }
+  #alunos-rows td, #instrutores-rows td { display: block; max-width: none; padding: 0; border: 0; background: transparent; }
+  #alunos-rows td:nth-child(1), #instrutores-rows td:nth-child(1) { grid-column: 1; grid-row: 1; font-weight: var(--th-weight-semibold); }
+  #alunos-rows td:nth-child(3), #instrutores-rows td:nth-child(3) { grid-column: 2; grid-row: 1; align-self: start; }
+  #alunos-rows td:nth-child(2), #instrutores-rows td:nth-child(2) { grid-column: 1 / -1; color: var(--th-text-muted); font-size: var(--th-text-sm); }
+  #alunos-rows td:nth-child(4), #instrutores-rows td:nth-child(4) { grid-column: 1 / -1; color: var(--th-text-muted); font-size: var(--th-text-xs); }
+  #alunos-rows td:nth-child(4)::before { content: "Cadastro como aluno: "; }
+  #instrutores-rows td:nth-child(4)::before { content: "Cadastro como instrutor: "; }
+  #alunos-rows td:last-child, #instrutores-rows td:last-child { grid-column: 1 / -1; margin-top: var(--th-space-3); padding-top: var(--th-space-3); border-top: 1px solid var(--th-border); }
   .minhas-matriculas-grid { grid-template-columns: minmax(0, 1fr); gap: var(--th-space-3); padding: var(--th-space-4); }
   .minha-matricula-card { padding: var(--th-space-4); }
+  #minhas-matriculas .minha-matricula-card { padding: var(--th-space-5) var(--th-space-4); gap: var(--th-space-4); }
+  #minhas-matriculas-list { gap: var(--th-space-4); }
+  .minha-matricula-stat { padding: var(--th-space-3); }
+  .minha-matricula-stat-value { font-size: var(--th-text-lg); }
+  .minha-matricula-stat-dias .minha-matricula-stat-value { font-size: 1.875rem; }
   .meu-treino-summary { padding: var(--th-space-2) var(--th-space-4) 0; }
   .meu-treino-day h3 { padding: var(--th-space-4) var(--th-space-4) 0; }
   .recomendacao-resumo { padding: var(--th-space-3) var(--th-space-4); }

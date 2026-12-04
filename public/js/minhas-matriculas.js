@@ -39,6 +39,45 @@ function detail(list, label, value) {
   list.append(group);
 }
 
+// TH-66: destaque do card (validade e dias restantes). Só apresentação, sobre campos já validados;
+// a situação continua sendo a observada no servidor.
+const DAY_MS = 86400000;
+const utcTime = (value) => Date.parse(`${value.replace(' ', 'T')}Z`);
+const plural = (count, one, many) => (count === 1 ? one : many);
+
+function remaining(value) {
+  const now = Date.now();
+  if (value.situacao === 'CANCELADA') return { label: 'Dias restantes', number: '0', unit: 'cancelada' };
+  if (value.situacao === 'ATIVA') {
+    const days = Math.max(0, Math.ceil((utcTime(value.data_fim) - now) / DAY_MS));
+    return { label: 'Dias restantes', number: String(days), unit: plural(days, 'dia', 'dias') };
+  }
+  const start = utcTime(value.data_inicio);
+  if (start > now) {
+    const days = Math.ceil((start - now) / DAY_MS);
+    return { label: 'Começa em', number: String(days), unit: plural(days, 'dia', 'dias') };
+  }
+  return { label: 'Dias restantes', number: '0', unit: 'encerrada' };
+}
+
+function stat(className, label, value, unit) {
+  const block = document.createElement('div');
+  block.className = className;
+  const term = document.createElement('p');
+  term.className = 'minha-matricula-stat-label';
+  term.textContent = label;
+  const number = document.createElement('p');
+  number.className = 'minha-matricula-stat-value';
+  number.textContent = value;
+  if (unit) {
+    const small = document.createElement('span');
+    small.textContent = ` ${unit}`;
+    number.append(small);
+  }
+  block.append(term, number);
+  return block;
+}
+
 function render(values) {
   const cards = document.createDocumentFragment();
   for (const value of values) {
@@ -60,7 +99,20 @@ function render(values) {
     detail(fields, 'Fim', formatMatriculaDate(value.data_fim));
     if (value.cancelado_em !== null) detail(fields, 'Cancelamento', formatMatriculaDate(value.cancelado_em));
     detail(fields, 'Criação', formatMatriculaDate(value.criado_em));
-    article.append(title, badge, fields);
+    const header = document.createElement('div');
+    header.className = 'minha-matricula-header';
+    header.append(title, badge);
+    const left = remaining(value);
+    const highlight = document.createElement('div');
+    highlight.className = 'minha-matricula-destaque';
+    highlight.append(
+      value.situacao === 'CANCELADA'
+        ? stat('minha-matricula-stat', 'Cancelada em', formatMatriculaDate(value.cancelado_em).split(' ')[0])
+        : stat('minha-matricula-stat', 'Validade', formatMatriculaDate(value.data_fim).split(' ')[0]),
+      stat(`minha-matricula-stat minha-matricula-stat-dias${value.situacao === 'ATIVA' ? ' is-active' : ''}`, left.label, left.number, left.unit),
+    );
+    fields.className = 'minha-matricula-detalhes';
+    article.append(header, highlight, fields);
     item.append(article);
     cards.append(item);
   }

@@ -111,7 +111,10 @@ function card(item, position, total, headingLevel) {
     const start = document.createElement('button');
     start.type = 'button';
     start.className = 'btn btn-outline-secondary meu-treino-descanso';
-    start.textContent = 'Iniciar descanso';
+    const icon = document.createElement('span');
+    icon.className = 'th-icon icon-relogio';
+    icon.setAttribute('aria-hidden', 'true');
+    start.append(icon, 'Iniciar descanso');
     start.setAttribute('aria-label', `Iniciar descanso de ${item.descanso_segundos} segundos: ${item.nome}`);
     start.addEventListener('click', () => startTimer(item.nome, item.descanso_segundos, start));
     article.append(start);
@@ -125,6 +128,8 @@ function card(item, position, total, headingLevel) {
 // based), so a throttled background tab never accumulates delay.
 const TICK_MS = 250;
 const ANNOUNCE_EVERY_S = 30;
+const ADJUST_MS = 30000;
+const MAX_REMAINING_MS = 3600000;
 let timer = null;
 let audio = null;
 
@@ -161,12 +166,22 @@ function startTicking() {
 }
 
 function paintTimer() {
-  const seconds = Math.ceil(remainingMs() / 1000);
+  const left = remainingMs();
+  const seconds = Math.ceil(left / 1000);
   element('descanso-timer-display').textContent = formatTimer(seconds);
   const toggle = element('descanso-timer-toggle');
   toggle.textContent = timer.finished ? 'Repetir descanso' : timer.paused ? 'Retomar' : 'Pausar';
   toggle.setAttribute('aria-label', timer.finished ? 'Repetir descanso' : timer.paused ? 'Retomar descanso' : 'Pausar descanso');
+  adjustable('descanso-timer-minus', !timer.finished && left > 0);
+  adjustable('descanso-timer-plus', left < MAX_REMAINING_MS);
   return seconds;
+}
+
+// A button that becomes disabled while focused would drop focus to <body>: move it to the main button first.
+function adjustable(id, enabled) {
+  const control = element(id);
+  if (!enabled && document.activeElement === control) element('descanso-timer-toggle').focus();
+  control.disabled = !enabled;
 }
 
 // Optional feedback: any missing API or browser refusal is ignored (visual notice only).
@@ -204,6 +219,7 @@ function beep() {
 function finish() {
   stopTicking();
   timer.finished = true;
+  timer.paused = false;
   timer.remaining = 0;
   paintTimer();
   element('descanso-timer').classList.add('is-finished');
@@ -261,6 +277,24 @@ function toggleTimer() {
   if (timer.remaining <= 0) { finish(); return; }
   paintTimer();
   announce(`Descanso pausado. Restam ${spoken(Math.ceil(timer.remaining / 1000))}.`);
+}
+
+// TH-66: −30 s / +30 s. Moves the end instant (or the paused remainder), clamped to
+// [0, 1 h]. Reaching 0 finishes the rest; +30 s after it finished starts a 30 s rest.
+function adjustTimer(deltaMs) {
+  if (!timer) return;
+  if (timer.finished) {
+    if (deltaMs <= 0) return;
+    run(ADJUST_MS);
+    announce(`Descanso estendido. Restam ${spoken(ADJUST_MS / 1000)}.`);
+    return;
+  }
+  const next = Math.min(MAX_REMAINING_MS, Math.max(0, remainingMs() + deltaMs));
+  if (timer.paused) timer.remaining = next;
+  else timer.endsAt = Date.now() + next;
+  if (next <= 0) { finish(); return; }
+  timer.lastSecond = paintTimer();
+  announce(`Descanso ajustado. Restam ${spoken(timer.lastSecond)}.`);
 }
 
 function restartTimer() {
@@ -445,6 +479,8 @@ export function initMeuTreino(authContext) {
     element('retry-meu-treino').addEventListener('click', loadMeuTreino);
     element('descanso-timer-toggle').addEventListener('click', toggleTimer);
     element('descanso-timer-restart').addEventListener('click', restartTimer);
+    element('descanso-timer-minus').addEventListener('click', () => adjustTimer(-ADJUST_MS));
+    element('descanso-timer-plus').addEventListener('click', () => adjustTimer(ADJUST_MS));
     element('descanso-timer-close').addEventListener('click', () => closeTimer());
   }
   controls();
