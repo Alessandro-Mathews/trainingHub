@@ -18,17 +18,19 @@ identidade da TH-21: cores, logo `public/images/traininghub-logo.png` e slogan
 | --- | --- |
 | `public/css/style.css` | Reescrito sobre design tokens (`:root`). Fora do bloco de tokens não há cor literal; as únicas exceções são as cores dentro dos SVG em data URI. |
 | `public/index.html` | Dashboard refeito: boas-vindas, contadores, atalhos por perfil e saúde do sistema. Os IDs antigos (`academias-total`, `system-status`, `database-status`...) continuam. O menu não mudou. Inclui `js/dashboard.js`. |
-| `public/login.html` | Painel da marca + cartão do formulário. O formulário, seus IDs e atributos não mudaram. |
-| `public/js/dashboard.js` | Novo. Saudação, contadores e atalhos do Dashboard. Só lê rotas já existentes e escreve com `textContent`. |
+| `public/login.html` | Painel da marca + cartão do formulário. O formulário, seus IDs e atributos não mudaram. Halteres decorativos em SVG inline (`aria-hidden`) no painel da marca. Link "Conheça o TrainingHub" (TH-67) mantido no merge. |
+| `public/js/dashboard.js` | Novo. Saudação, contadores (com contagem animada), atalhos e o "Panorama" com dois mini gráficos em SVG. Só lê rotas já existentes e escreve com `textContent`/`createElementNS`. |
+| `public/js/planos.js` | "Ver mais"/"Ver menos" medido, no mesmo padrão de Exercícios (substitui "Mostrar descrição completa", que aparecia sempre). |
 | `public/js/app.js` | Menu por perfil (ver abaixo). `loadAcademias()` só para ADMIN. |
 | `public/js/recomendacoes.js`, `matriculas.js` | Uma linha cada: `setAttribute('data-status', ...)` no badge, só para a cor por situação. |
 | `public/js/minhas-matriculas.js` | Badge com `data-status` e, no card, cabeçalho e bloco de destaque (validade e dias restantes). Validação, requisição e campos do `dl` não mudaram. |
 | `public/js/exercicios.js` | "Ver mais"/"Ver menos" só quando a descrição está truncada (ver "Componentes"). |
 | `public/js/alunos.js` | Ações da linha: "Editar" + menu "⋯" (dropdown Bootstrap) com "Desativar/Ativar" e "Instrutor responsável". Handlers, `data-action`, `aria-label` e regras de bloqueio não mudaram. |
-| `public/js/meu-treino.js` | Ícone de relógio em "Iniciar descanso" e botões −30 s / +30 s no cronômetro da TH-65. |
+| `public/js/meu-treino.js` | Ícone de relógio em "Iniciar descanso", botões −30 s / +30 s, anel de progresso, aviso âmbar nos últimos 10 s e "A seguir: …" no cronômetro da TH-65. A lógica de contagem, pausa, limites e anúncios não mudou. |
 | `tests/interface_web.mjs` | Asserção do GESTOR sobre Academias ajustada (ver "Testes"). |
 | `tests/minhas_matriculas_interface.py` | Asserção de navegação do INSTRUTOR ajustada (ver "Testes"). |
-| `tests/exercicios_interface.py`, `alunos_interface.py`, `aluno_instrutor_interface.py`, `meu_treino_interface.py` | Casos novos e ajustes pontuais (ver "Testes"). |
+| `tests/dashboard_interface.py` | Novo (ver "Testes"). Registrado no `.github/workflows/ci.yml`, depois de `recomendacoes_interface.py`. |
+| `tests/exercicios_interface.py`, `alunos_interface.py`, `aluno_instrutor_interface.py`, `meu_treino_interface.py`, `planos_interface.py` | Casos novos e ajustes pontuais (ver "Testes"). |
 
 ## Menu por perfil
 
@@ -61,7 +63,17 @@ responderiam 403.
 | Treinos | GET `/api/treinos` | ADMIN, GESTOR, INSTRUTOR |
 | Recomendações em rascunho | GET `/api/recomendacoes?status=RASCUNHO` | ADMIN, GESTOR, INSTRUTOR |
 | Academias cadastradas | GET `/api/academias` (já existente, em `app.js`) | ADMIN |
+| Panorama: recomendações por status | GET `/api/recomendacoes` (contagem por `status` no navegador) | ADMIN, GESTOR, INSTRUTOR |
+| Panorama: alunos ativos por plano | GET `/api/planos` + GET `/api/matriculas` (alunos distintos com matrícula `ATIVA`, planos ativos, até 5) | ADMIN, GESTOR |
 
+- Os números sobem de 0 ao valor em cerca de 600 ms. Durante a animação o
+  `aria-live` do número fica desligado; ele é religado antes do valor final, para
+  o leitor de tela anunciar só o número final. Com `prefers-reduced-motion`, o
+  valor aparece direto.
+- Os mini gráficos são barras horizontais em SVG, com coordenadas em %, sem
+  `viewBox`, para o texto manter o tamanho em qualquer largura. O SVG tem
+  `role="img"` e um `aria-label` com todos os valores. Sem dados, com falha ou
+  sem permissão, o gráfico fica oculto; nada bloqueia o Dashboard.
 - Os atalhos têm `data-roles`; o INSTRUTOR vê Recomendações, Treinos e
   Exercícios. ADMIN e GESTOR também veem Alunos, Matrículas e Planos.
 - Se um contador falhar, ele mostra "—" e "Indisponível no momento".
@@ -172,6 +184,31 @@ Todos em `:root`, no topo de `public/css/style.css`.
 - `prefers-reduced-motion` desliga transições e animações.
 - `forced-colors` mantém bordas e marcadores.
 
+## Polimento visual
+
+Tudo em CSS local, sem biblioteca nova. As animações duram entre 150 e 300 ms e
+ficam desligadas com `prefers-reduced-motion` (as entradas com
+`animation: none`, para nenhum card ficar com opacidade 0).
+
+- **Login:** 4 halteres em SVG inline no painel da marca, com tamanhos,
+  velocidades (9 a 17 s) e opacidades (6% a 14%) diferentes. No celular ficam 2,
+  mais transparentes, para não disputar com o texto.
+- **Dashboard:** cards com faixa e ícone em gradiente azul-marinho → verde,
+  fundo levemente esverdeado, número em destaque com contagem e o "Panorama".
+- **Animações gerais:** a seção aberta entra com fade; os cards entram com
+  fade/slide escalonado (40 ms entre eles) e sobem 2 px no hover.
+- **Cronômetro:** anel de progresso em SVG ao redor do tempo (decorativo,
+  `aria-hidden`; o tempo continua no texto com `role="timer"`). O anel muda de
+  verde para âmbar nos últimos 10 s e pulsa ao zerar. O painel mostra o
+  exercício atual e o próximo da mesma lista ("A seguir: …" ou "Último exercício
+  desta lista."). Os botões −30 s / +30 s ganharam ícones de voltar/avançar.
+- **Telas da TH-67:** o checklist do dia virou um bloco com progresso,
+  "Concluir treino do dia" e a nota de armazenamento; "Feito" fica verde quando
+  marcado; "Ver execução" fica alinhado à esquerda. O modal de ajuste já
+  herdava o visual novo. No `inicio.html`, o título do hero estava invisível
+  (azul-marinho sobre azul-marinho) e foi corrigido; os cards ganharam a faixa
+  em gradiente.
+
 ## Telas
 
 Cada tela foi capturada a 1440 px e a 375 px, em `docs/img/`.
@@ -202,6 +239,12 @@ Capturas extras:
 | Alunos com o menu "⋯" aberto (375 px) | ![Menu de ações no celular](img/th66-alunos-menu-375.png) |
 | Cronômetro com −30 s / +30 s (1440 px) | ![Cronômetro](img/th66-meu-treino-descanso-1440.png) |
 | Cronômetro com −30 s / +30 s (375 px) | ![Cronômetro no celular](img/th66-meu-treino-descanso-375.png) |
+| Cronômetro nos últimos 10 s, em âmbar (1440 px) | ![Cronômetro âmbar](img/th66-meu-treino-descanso-ambar-1440.png) |
+| Cronômetro nos últimos 10 s, em âmbar (375 px) | ![Cronômetro âmbar no celular](img/th66-meu-treino-descanso-ambar-375.png) |
+| Recomendação em rascunho com o modal de ajuste aberto (1440 px) | ![Modal de ajuste](img/th66-recomendacoes-modal-1440.png) |
+| Recomendação em rascunho com o modal de ajuste aberto (375 px) | ![Modal de ajuste no celular](img/th66-recomendacoes-modal-375.png) |
+| Página de apresentação, `inicio.html` (1440 px) | ![Início](img/th66-inicio-1440.png) |
+| Página de apresentação, `inicio.html` (375 px) | ![Início no celular](img/th66-inicio-375.png) |
 
 Os prints usam o banco de teste das suítes de interface. Nomes como
 `<img src=x ...>` são dados de teste de XSS, exibidos como texto.
@@ -243,38 +286,75 @@ matriz de autorização:
    - Casos novos para −30 s / +30 s com o relógio simulado: ajuste rodando e
      pausado, limite inferior (conclui), "+30 s" após concluir, limite de
      60:00, "Reiniciar" com a duração original e textos/`aria-label`.
+   - Polimento: "A seguir: …", anel em 1,1% logo após o início, 98,9% em
+     00:01, 100% ao zerar, e o SVG do anel com `aria-hidden`. Os ícones dos
+     botões ±30 s são `span` vazios, então o `textContent` ("−30 s"/"+30 s") e o
+     `aria-label` continuam iguais.
+
+6. Planos:
+   - `tests/planos_interface.py`: o DOM de teste ganhou `scrollHeight`/
+     `clientHeight` (via `globalThis.layoutChars`, porque a classe é reaproveitada
+     por outras suítes), e `actions()` passou a ignorar o botão "Ver mais", que
+     não é uma ação da linha. Bloco novo: descrição longa mostra "Ver mais" e
+     expande; curta fica sem controle; sem descrição não há botão.
+
+7. Dashboard: `tests/dashboard_interface.py` (novo, 208 asserções, API
+   simulada; as rotas lidas já têm suítes HTTP próprias). Cobre:
+   - contagem animada: valor intermediário com `aria-live="off"` e valor final
+     escrito com `aria-live="polite"`; zero, `prefers-reduced-motion` e navegador
+     sem `requestAnimationFrame` mostram o valor direto;
+   - gráficos: contagem por status, alunos distintos só com matrícula `ATIVA`,
+     planos inativos fora, até 5 barras, total somando todos os planos, nomes
+     como texto (nome com `<img ...>`) e `aria-label` do SVG;
+   - rotas por perfil: o INSTRUTOR não consulta planos, matrículas nem
+     usuários; o ALUNO não consulta nada;
+   - falhas e listas vazias escondem o gráfico sem afetar os contadores.
+   Duas mutações foram conferidas e são detectadas: total calculado depois do
+   corte em 5 e `aria-live` sem ser desligado.
 
 ## Validação local
 
-O build local está bloqueado; a validação usou o pacote
-`C:\Projetos\traininghub-bin-58`, copiado para `build/`.
+O build local está bloqueado; a validação usou o pacote final do CI
+`C:\Projetos\traininghub-bin-final` (main com TH-67 e TH-68), copiado para
+`build/`. As migrations do pacote são iguais às do repositório (001 a 014).
 
-- 31 suítes Python do CI (após o merge da `main` com a TH-65 e a TH-51/60/61): todas passam.
-- Checagem visual em Chrome headless com servidor e banco temporários:
-  - 35 capturas, de todas as telas e perfis, a 375 e a 1440 px;
-  - sem rolagem horizontal da página;
-  - sem erro de JavaScript;
-  - sem resposta HTTP de erro, exceto o `/api/auth/me` da tela de login.
-- O banco `data/traininghub.db` não foi usado.
+- Merge da `origin/main` (TH-67, TH-68 e o fix de CI): um conflito em
+  `public/login.html`, resolvido com o layout da TH-66 e o link "Conheça o
+  TrainingHub" da TH-67. `exercicios.js` manteve "Ver execução" e "Ver mais";
+  `meu-treino.js` manteve o checklist e o ±30 s.
+- Suítes Python do CI (32, com a nova do Dashboard): ver o placar na entrega.
+  A exclusão de rascunho da TH-68 foi verificada contra o servidor real:
+  `recomendacao_aprovacao_integration.py` exige `204` no `DELETE
+  /api/recomendacoes/{id}`, e `recomendacoes_interface.py` segue o ramo
+  "Rascunho excluído.".
+- Checagem visual em Chrome headless com servidor e banco temporários: 22
+  capturas (login, dashboard, alunos, menu "⋯", recomendação em rascunho com e
+  sem o modal de ajuste, planos, meu treino com checklist, cronômetro normal e
+  em âmbar, `inicio.html`) a 1440 e 375 px; sem rolagem horizontal, sem erro de
+  JavaScript e sem resposta HTTP de erro.
+- O banco `data/traininghub.db` não foi usado pelos testes nem pelas capturas.
 
 ## Revisão independente
 
-Feita por um agente que não participou da implementação, sobre o diff completo.
-Resultado: **BLOCKER 0, IMPORTANT 0**.
+Feita por um agente que não participou da implementação.
 
-Pontos conferidos:
+- Primeira entrega (merge da TH-65, menu "⋯", ±30 s): **BLOCKER 0, IMPORTANT 0**
+  após as correções.
+- Polimento (esta etapa): a primeira passada apontou 4 IMPORTANT, todos
+  corrigidos:
+  1. o anel do cronômetro voltava a cheio ao retomar após pausa;
+  2. o total de "Alunos ativos por plano" somava só as 5 barras;
+  3. a animação de entrada (`fill-mode: both`) anulava a elevação do hover;
+  4. a lógica nova do Dashboard estava sem teste (suíte criada).
 
-- `rolePages` contra a matriz real do `AuthorizationService`.
-- Cada GET do `dashboard.js` por perfil: nenhum gera 403, e o ALUNO não faz
-  nenhum.
-- Nenhum `innerHTML` no código novo.
-- IDs int64 seguem como texto até a URL.
-- Nenhum ID ou `data-*` do `index.html` foi removido ou duplicado (comparado com
-  o `HEAD`).
-- Nenhum recurso externo é carregado.
-- Cabeçalho fixo das tabelas a partir de 1200 px sem rolagem horizontal da
-  página.
-- `prefers-reduced-motion`, foco visível e contraste AA.
+  Re-verificação: **BLOCKER 0, IMPORTANT 0**.
+
+Pontos conferidos: nenhum `innerHTML` novo; o INSTRUTOR só lê
+`/api/recomendacoes` (permitido pelo `AuthorizationService`); planos e
+matrículas só para ADMIN/GESTOR; nenhum ID ou `data-*` removido ou duplicado no
+`index.html` e no `login.html`; contraste AA no texto novo (o âmbar `#f59e0b`
+fica só no anel e na borda decorativos); nada fica invisível com
+`prefers-reduced-motion`.
 
 ## Fora de escopo
 

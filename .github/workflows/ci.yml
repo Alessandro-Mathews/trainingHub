@@ -105,6 +105,7 @@ jobs:
           python tests/meu_treino_interface.py
           python tests/treinos_interface.py
           python tests/recomendacoes_interface.py
+          python tests/dashboard_interface.py
           python tests/usuario_integration.py
           python tests/perfil_integration.py
           python tests/auth_integration.py

@@ -76,6 +76,13 @@
           <article class="panel metric-card" aria-busy="false"><div class="metric-top"><span class="th-icon icon-treinos" aria-hidden="true"></span><span class="metric-label" id="dashboard-label-treinos">Treinos</span></div><p class="metric" id="dashboard-count-treinos" aria-live="polite">—</p><p class="card-note" id="dashboard-note-treinos" data-ok="Montados na academia">Consultando…</p></article>
           <article class="panel metric-card" aria-busy="false"><div class="metric-top"><span class="th-icon icon-rascunhos" aria-hidden="true"></span><span class="metric-label" id="dashboard-label-rascunhos">Recomendações em rascunho</span></div><p class="metric" id="dashboard-count-rascunhos" aria-live="polite">—</p><p class="card-note" id="dashboard-note-rascunhos" data-ok="Aguardando revisão">Consultando…</p></article>
         </div>
+        <div id="dashboard-charts" hidden>
+          <h2 class="section-title">Panorama</h2>
+          <div class="chart-grid">
+            <article class="panel chart-card" id="dashboard-chart-recomendacoes" hidden><div class="chart-heading"><h3>Recomendações por status</h3><span class="neutral-badge" id="dashboard-chart-recomendacoes-total"></span></div><div class="chart-body" id="dashboard-chart-recomendacoes-body"></div></article>
+            <article class="panel chart-card" id="dashboard-chart-planos" hidden><div class="chart-heading"><h3>Alunos ativos por plano</h3><span class="neutral-badge" id="dashboard-chart-planos-total"></span></div><div class="chart-body" id="dashboard-chart-planos-body"></div></article>
+          </div>
+        </div>
         <h2 class="section-title">Atalhos</h2>
         <div class="shortcut-grid" id="dashboard-shortcuts">
           <a class="panel shortcut-card" href="#recomendacoes" data-roles="ADMIN GESTOR INSTRUTOR" hidden><span class="th-icon icon-recomendacoes" aria-hidden="true"></span><span class="shortcut-text"><strong>Recomendações</strong><small>Gere, ajuste e aprove treinos</small></span><span class="shortcut-arrow" aria-hidden="true">→</span></a>
@@ -361,7 +368,8 @@
         </div>
         <div id="descanso-timer" class="descanso-timer" role="region" aria-labelledby="descanso-timer-title" hidden>
           <div class="descanso-timer-heading"><h2 id="descanso-timer-title">Descanso</h2><p id="descanso-timer-exercicio"></p></div>
-          <div class="descanso-timer-adjust"><button class="btn btn-outline-secondary" id="descanso-timer-minus" type="button" aria-label="−30 s: diminuir o descanso">−30 s</button><p id="descanso-timer-display" class="descanso-timer-display" role="timer" aria-atomic="true">00:00</p><button class="btn btn-outline-secondary" id="descanso-timer-plus" type="button" aria-label="+30 s: aumentar o descanso">+30 s</button></div>
+          <p id="descanso-timer-proximo" class="descanso-timer-proximo"></p>
+          <div class="descanso-timer-adjust"><button class="btn btn-outline-secondary" id="descanso-timer-minus" type="button" aria-label="−30 s: diminuir o descanso"><span class="th-icon icon-menos" aria-hidden="true"></span>−30 s</button><div class="descanso-timer-dial"><svg class="descanso-timer-ring" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle class="descanso-timer-track" cx="60" cy="60" r="54"></circle><circle class="descanso-timer-progress" id="descanso-timer-ring" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"></circle></svg><p id="descanso-timer-display" class="descanso-timer-display" role="timer" aria-atomic="true">00:00</p></div><button class="btn btn-outline-secondary" id="descanso-timer-plus" type="button" aria-label="+30 s: aumentar o descanso"><span class="th-icon icon-mais" aria-hidden="true"></span>+30 s</button></div>
           <p id="descanso-timer-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
           <p id="descanso-timer-alert" class="descanso-timer-alert" role="alert"></p>
           <div class="descanso-timer-actions"><button class="btn btn-primary" id="descanso-timer-toggle" type="button">Pausar</button><button class="btn btn-outline-secondary" id="descanso-timer-restart" type="button">Reiniciar</button><button class="btn btn-outline-secondary" id="descanso-timer-close" type="button">Fechar</button></div>

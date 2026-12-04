@@ -256,6 +256,10 @@ assert.equal(document.activeElement,toggle());assert.equal(toggle().textContent,
 assert.equal(status(),'Descanso de 1 minuto e 30 segundos iniciado: Supino reto.');assert.equal(alertText(),'');
 assert.equal(audioContexts,1);assert.equal(calls.length,1);
 advance(1000);assert.equal(display(),'01:29');
+// TH-66: próximo exercício da lista e anel de progresso (stroke-dashoffset em %, decorativo).
+assert.equal(e('descanso-timer-proximo').textContent,'A seguir: Remada');
+assert.equal(e('descanso-timer-ring').getAttribute('stroke-dashoffset'),'1.1');
+assert.equal(e('descanso-timer-ring').parent.getAttribute('aria-hidden'),'true');
 advance(29000);assert.equal(display(),'01:00');assert.equal(status(),'Restam 1 minuto.');
 // Background tab: 20 s without ticks; the next tick uses the end instant, no accumulated delay.
 jump(20000);assert.equal(display(),'00:40');
@@ -266,15 +270,18 @@ assert.equal(clock.intervals.size,0);assert.equal(status(),'Descanso pausado. Re
 clock.now+=60000;runIntervals();assert.equal(display(),'00:40');
 await toggle().fire('click');
 assert.equal(toggle().textContent,'Pausar');assert.equal(clock.intervals.size,1);assert.equal(status(),'Descanso retomado. Restam 40 segundos.');
+// TH-66: retomar não reinicia o anel; ele segue proporcional à duração original (40 de 90 s).
+assert.equal(e('descanso-timer-ring').getAttribute('stroke-dashoffset'),'55.6');
 advance(10000);assert.equal(display(),'00:30');assert.equal(status(),'Restam 30 segundos.');
 // Restart: back to the full duration, focus on the main button.
 document.activeElement=null;await e('descanso-timer-restart').fire('click');
 assert.equal(display(),'01:30');assert.equal(document.activeElement,toggle());assert.equal(clock.intervals.size,1);
 assert.equal(status(),'Descanso reiniciado: 1 minuto e 30 segundos.');assert.equal(audioContexts,1);
 // Reaching zero: visual notice, one vibration, one beep, interval stopped.
-advance(89000);assert.equal(display(),'00:01');assert.equal(alertText(),'');assert.deepEqual(vibrations,[]);
+advance(89000);assert.equal(display(),'00:01');assert.equal(e('descanso-timer-ring').getAttribute('stroke-dashoffset'),'98.9');assert.equal(alertText(),'');assert.deepEqual(vibrations,[]);
 advance(1000);
 assert.equal(display(),'00:00');assert.equal(alertText(),'Descanso concluído: Supino reto. Hora da próxima série.');
+assert.equal(e('descanso-timer-ring').getAttribute('stroke-dashoffset'),'100');
 assert.deepEqual(vibrations,[200]);assert.deepEqual(beeps,[880]);assert.equal(clock.intervals.size,0);
 assert.equal(toggle().textContent,'Repetir descanso');assert.equal(timerBox().hidden,false);
 advance(5000);assert.deepEqual(vibrations,[200]);assert.deepEqual(beeps,[880]);

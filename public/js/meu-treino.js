@@ -81,7 +81,7 @@ function detail(list, label, value) {
   list.append(group);
 }
 
-function card(item, position, total, headingLevel) {
+function card(item, position, total, headingLevel, next = null) {
   const entry = document.createElement('li');
   const article = document.createElement('article');
   article.className = 'minha-matricula-card meu-treino-card';
@@ -134,7 +134,7 @@ function card(item, position, total, headingLevel) {
     icon.setAttribute('aria-hidden', 'true');
     start.append(icon, 'Iniciar descanso');
     start.setAttribute('aria-label', `Iniciar descanso de ${item.descanso_segundos} segundos: ${item.nome}`);
-    start.addEventListener('click', () => startTimer(item.nome, item.descanso_segundos, start));
+    start.addEventListener('click', () => startTimer(item.nome, item.descanso_segundos, start, next));
     article.append(start);
   }
   entry.append(article);
@@ -244,6 +244,7 @@ const TICK_MS = 250;
 const ANNOUNCE_EVERY_S = 30;
 const ADJUST_MS = 30000;
 const MAX_REMAINING_MS = 3600000;
+const WARNING_MS = 10000; // TH-66: últimos 10 s em âmbar.
 let timer = null;
 let audio = null;
 
@@ -283,6 +284,12 @@ function paintTimer() {
   const left = remainingMs();
   const seconds = Math.ceil(left / 1000);
   element('descanso-timer-display').textContent = formatTimer(seconds);
+  // TH-66: anel de progresso (decorativo; o tempo continua no texto). `span` é a maior duração
+  // desde o último início, para o +30 s não passar de uma volta.
+  timer.span = Math.max(timer.span || 0, left);
+  const fraction = timer.span > 0 ? left / timer.span : 0;
+  element('descanso-timer-ring').setAttribute('stroke-dashoffset', String(Math.round((1 - fraction) * 1000) / 10));
+  element('descanso-timer').classList.toggle('is-warning', !timer.finished && left > 0 && left <= WARNING_MS);
   const toggle = element('descanso-timer-toggle');
   toggle.textContent = timer.finished ? 'Repetir descanso' : timer.paused ? 'Retomar' : 'Pausar';
   toggle.setAttribute('aria-label', timer.finished ? 'Repetir descanso' : timer.paused ? 'Retomar descanso' : 'Pausar descanso');
@@ -363,13 +370,14 @@ function run(durationMs) {
   startTicking();
 }
 
-function startTimer(nome, descanso, origin) {
+function startTimer(nome, descanso, origin, next = null) {
   closeTimer(false);
   prepareAudio();
   const duration = Number(descanso) * 1000;
   timer = { nome, duration, endsAt: 0, remaining: duration, paused: false, finished: false,
-    interval: null, lastSecond: null, origin };
+    interval: null, lastSecond: null, origin, span: duration };
   element('descanso-timer-exercicio').textContent = nome;
+  element('descanso-timer-proximo').textContent = next ? `A seguir: ${next}` : 'Último exercício desta lista.';
   element('descanso-timer').hidden = false;
   element('meu-treino').classList.add('has-descanso-timer');
   run(duration);
@@ -399,6 +407,7 @@ function adjustTimer(deltaMs) {
   if (!timer) return;
   if (timer.finished) {
     if (deltaMs <= 0) return;
+    timer.span = ADJUST_MS;
     run(ADJUST_MS);
     announce(`Descanso estendido. Restam ${spoken(ADJUST_MS / 1000)}.`);
     return;
@@ -414,6 +423,7 @@ function adjustTimer(deltaMs) {
 function restartTimer() {
   if (!timer) return;
   prepareAudio();
+  timer.span = timer.duration;
   run(timer.duration);
   announce(`Descanso reiniciado: ${spoken(Math.ceil(timer.duration / 1000))}.`);
   element('descanso-timer-toggle').focus();
@@ -425,7 +435,7 @@ function closeTimer(restoreFocus = true) {
   stopTicking();
   timer = null;
   element('descanso-timer').hidden = true;
-  element('descanso-timer').classList.remove('is-finished');
+  element('descanso-timer').classList.remove('is-finished', 'is-warning');
   element('meu-treino').classList.remove('has-descanso-timer');
   element('descanso-timer-alert').textContent = '';
   announce('');
@@ -488,7 +498,8 @@ function render(treino) {
       } else {
         list.setAttribute('aria-label', 'Exercícios na ordem de execução');
       }
-      group.items.forEach((item, index) => list.append(card(item, index + 1, group.items.length, group.dia === null ? 'h3' : 'h4')));
+      group.items.forEach((item, index) => list.append(card(item, index + 1, group.items.length, group.dia === null ? 'h3' : 'h4',
+        group.items[index + 1]?.nome ?? null)));
       wrapper.append(list);
       blocks.append(wrapper);
     }

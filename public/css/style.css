@@ -684,3 +684,128 @@ textarea.form-control { min-height: 96px; }
 .inicio-grid p { margin: 0; font-size: .9rem; line-height: 1.6; color: var(--th-secondary-text); }
 .inicio-final { padding-bottom: 12px; }
 .inicio-page .content-footer { margin-bottom: 24px; }
+/* ==========================================================================
+   TH-66 — polimento visual (login, dashboard, animações, cronômetro, TH-67)
+   Tudo curto (150–300 ms) e desligado com prefers-reduced-motion (fim do bloco).
+   ========================================================================== */
+:root {
+  --icon-menos: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 12a8 8 0 1 0 2.4-5.7'/><path d='M4 4v5h5'/></svg>");
+  --icon-mais: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M20 12a8 8 0 1 1-2.4-5.7'/><path d='M20 4v5h-5'/></svg>");
+  --th-warning: #f59e0b;
+  --th-gradient-brand: linear-gradient(135deg, var(--th-navy-900) 0%, var(--th-navy-800) 45%, var(--th-green-600) 100%);
+}
+.icon-menos { --th-icon: var(--icon-menos); }
+.icon-mais { --th-icon: var(--icon-mais); }
+
+@keyframes th-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes th-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes th-float-a { 0%, 100% { transform: translate(0, 0) rotate(-18deg); } 50% { transform: translate(10px, -16px) rotate(-8deg); } }
+@keyframes th-float-b { 0%, 100% { transform: translate(0, 0) rotate(24deg); } 50% { transform: translate(-12px, 14px) rotate(34deg); } }
+@keyframes th-pulse { 0% { box-shadow: 0 0 0 0 rgb(34 197 94 / 45%); } 100% { box-shadow: 0 0 0 18px rgb(34 197 94 / 0%); } }
+
+/* Login: halteres decorativos flutuando no painel da marca. */
+.auth-showcase { position: relative; overflow: hidden; isolation: isolate; }
+.auth-showcase > :not(.auth-floaters) { position: relative; z-index: 1; }
+.auth-floaters { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.auth-floater { position: absolute; fill: var(--th-green-500); opacity: .12; }
+.auth-floater.floater-1 { width: 132px; top: 9%; right: 6%; animation: th-float-a 11s ease-in-out infinite; }
+.auth-floater.floater-2 { width: 76px; bottom: 12%; right: 30%; opacity: .1; animation: th-float-b 14s ease-in-out infinite; }
+.auth-floater.floater-3 { width: 54px; top: 44%; right: 12%; opacity: .14; animation: th-float-a 9s ease-in-out -3s infinite; }
+.auth-floater.floater-4 { width: 96px; bottom: -2%; left: -4%; opacity: .08; animation: th-float-b 17s ease-in-out -6s infinite; }
+
+@media (max-width: 575.98px) {
+  .auth-floater { opacity: .06; }
+  .auth-floater.floater-3, .auth-floater.floater-4 { display: none; }
+}
+
+/* Dashboard: cards com gradiente sutil na identidade, ícones maiores e mini gráficos. */
+.metric-card { position: relative; overflow: hidden;
+  background: radial-gradient(circle at 100% 0%, rgb(34 197 94 / 9%) 0, transparent 55%), linear-gradient(160deg, var(--th-surface) 55%, var(--th-green-50) 100%); }
+.metric-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--th-gradient-brand); }
+.metric-top .th-icon { width: 46px; height: 46px; background: var(--th-gradient-brand); box-shadow: 0 6px 16px rgb(15 23 42 / 18%); }
+.metric-top .th-icon::after { inset: 11px; background-color: var(--th-white, #fff); }
+.metric { background: linear-gradient(120deg, var(--th-navy-900) 40%, var(--th-green-700)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.metric-card[aria-busy="true"] .metric { color: var(--th-gray-400); background: none; }
+.chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--th-space-4); }
+.chart-card { padding: var(--th-space-5); min-width: 0; }
+.chart-card[hidden] { display: none; }
+.chart-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--th-space-3); margin-bottom: var(--th-space-4); }
+.chart-heading h3 { margin: 0; font-size: var(--th-text-base); font-weight: var(--th-weight-semibold); }
+.bar-chart { display: block; width: 100%; max-width: 560px; overflow: visible; }
+.bar-label { font-size: 13px; fill: var(--th-text-muted); font-weight: 600; }
+.bar-value { font-size: 13px; fill: var(--th-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.bar-track { fill: var(--th-gray-100); }
+.bar-fill { fill: var(--th-green-600); transform-box: fill-box; transform-origin: left center; animation: th-grow 300ms var(--th-ease) both; }
+.bar-fill.tone-warning { fill: var(--th-warning); }
+.bar-fill.tone-success { fill: var(--th-green-600); }
+.bar-fill.tone-danger { fill: #e11d48; }
+@keyframes th-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Animações gerais: entrada da seção, cards escalonados e hover com elevação. */
+main > section:not([hidden]) { animation: th-fade 200ms var(--th-ease) both; }
+.metric-grid > *, .shortcut-grid > *, .chart-grid > *, .summary-grid > *, .inicio-grid > li, .meu-treino-card, .minha-matricula-card {
+  animation: th-rise 260ms var(--th-ease) backwards; }
+.metric-grid > :nth-child(2), .shortcut-grid > :nth-child(2), .chart-grid > :nth-child(2), .summary-grid > :nth-child(2), .inicio-grid > li:nth-child(2) { animation-delay: 40ms; }
+.metric-grid > :nth-child(3), .shortcut-grid > :nth-child(3), .summary-grid > :nth-child(3), .inicio-grid > li:nth-child(3) { animation-delay: 80ms; }
+.metric-grid > :nth-child(4), .shortcut-grid > :nth-child(4), .inicio-grid > li:nth-child(4) { animation-delay: 120ms; }
+.shortcut-grid > :nth-child(n+5) { animation-delay: 160ms; }
+.metric-card, .chart-card, .summary-card, .inicio-grid .panel, .meu-treino-card {
+  transition: box-shadow 200ms var(--th-ease), transform 200ms var(--th-ease), border-color 200ms var(--th-ease); }
+.metric-card:hover, .chart-card:hover, .summary-card:hover, .inicio-grid .panel:hover, .meu-treino-card:hover { transform: translateY(-2px); box-shadow: var(--th-shadow-md); }
+.modal.fade .modal-dialog { transition: transform 220ms var(--th-ease), opacity 220ms var(--th-ease); }
+
+/* Cronômetro: anel de progresso, âmbar nos últimos 10 s, pulso ao zerar, próximo exercício. */
+.descanso-timer-proximo { margin: 0; font-size: var(--th-text-xs); color: var(--th-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.descanso-timer-proximo:empty { display: none; }
+.descanso-timer-dial { position: relative; flex: 0 0 auto; width: 112px; height: 112px; display: grid; place-items: center; border-radius: 50%; }
+.descanso-timer-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.descanso-timer-track, .descanso-timer-progress { fill: none; stroke-width: 9; }
+.descanso-timer-track { stroke: var(--th-gray-100); }
+.descanso-timer-progress { stroke: var(--th-green-500); stroke-linecap: round; transition: stroke-dashoffset 250ms linear, stroke 300ms var(--th-ease); }
+.descanso-timer-dial .descanso-timer-display { position: relative; font-size: 1.7rem; min-width: 0; }
+.descanso-timer.is-warning .descanso-timer-progress { stroke: var(--th-warning); }
+.descanso-timer.is-warning .descanso-timer-display { color: var(--th-warning-text); }
+.descanso-timer.is-warning { border-top-color: var(--th-warning); }
+.descanso-timer.is-finished .descanso-timer-dial { animation: th-pulse 900ms ease-out 3; }
+.descanso-timer-adjust .btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.descanso-timer-adjust .btn .th-icon { width: 14px; height: 14px; }
+#meu-treino.has-descanso-timer { padding-bottom: 300px; }
+@media (min-width: 992px) { .descanso-timer-dial { width: 132px; height: 132px; } .descanso-timer-dial .descanso-timer-display { font-size: 2rem; } }
+
+/* TH-67 no visual novo: checklist do dia, "Feito" e "Ver execução". */
+.meu-treino-checklist { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--th-space-2) var(--th-space-4);
+  margin: var(--th-space-4) var(--th-space-5) 0; padding: var(--th-space-4) var(--th-space-5); border: 1px solid var(--th-border); border-left: 4px solid var(--th-accent);
+  border-radius: var(--th-radius-md); background: linear-gradient(120deg, var(--th-green-50), var(--th-surface) 70%); }
+.meu-treino-checklist[hidden] { display: none; }
+.meu-treino-checklist #meu-treino-progresso { margin: 0; font-weight: var(--th-weight-semibold); font-size: var(--th-text-base); }
+.meu-treino-checklist #meu-treino-concluir { grid-row: span 2; }
+.meu-treino-checklist .meu-treino-notice { margin: 0; padding: 0; background: none; border: 0; color: var(--th-text-muted); font-size: var(--th-text-xs); }
+.meu-treino-feito { margin-top: var(--th-space-3) !important; padding: 6px var(--th-space-3); border-radius: var(--th-radius-sm); background: var(--th-gray-100); }
+.meu-treino-feito:has(.form-check-input:checked) { background: var(--th-success-bg); color: var(--th-success-text); font-weight: var(--th-weight-semibold); }
+.meu-treino-card .exercicio-video { display: inline-flex !important; align-self: flex-start; font-weight: var(--th-weight-semibold); }
+@media (max-width: 575.98px) {
+  .meu-treino-checklist { grid-template-columns: 1fr; margin-inline: var(--th-space-3); }
+  .meu-treino-checklist #meu-treino-concluir { grid-row: auto; width: 100%; }
+}
+
+/* Página de apresentação (inicio.html) no visual novo. */
+.inicio-hero { position: relative; overflow: hidden; border-bottom: 0;
+  background: radial-gradient(circle at 85% 10%, var(--th-accent-glow) 0, transparent 40%), linear-gradient(150deg, var(--th-navy-900), var(--th-navy-950)); }
+.inicio-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: linear-gradient(90deg, var(--th-green-600), var(--th-green-500), transparent); }
+.inicio-hero h1 { color: var(--th-text-on-dark); letter-spacing: -.02em; max-width: 18ch; }
+.inicio-hero .eyebrow { color: var(--th-green-500); }
+.inicio-brand img { border-radius: var(--th-radius-lg); background: var(--th-surface); padding: 4px; }
+.inicio-cta { box-shadow: 0 8px 22px rgb(34 197 94 / 30%); }
+.inicio-grid .panel { border-top: 0; position: relative; overflow: hidden; }
+.inicio-grid .panel::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--th-gradient-brand); }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-floater, main > section:not([hidden]), .metric-grid > *, .shortcut-grid > *, .chart-grid > *, .summary-grid > *, .inicio-grid > li,
+  .meu-treino-card, .minha-matricula-card, .bar-fill, .descanso-timer.is-finished .descanso-timer-dial { animation: none !important; }
+  .metric-card:hover, .chart-card:hover, .summary-card:hover, .inicio-grid .panel:hover, .meu-treino-card:hover { transform: none; }
+}
+@media (forced-colors: active) {
+  .metric { color: CanvasText; background: none; }
+  .descanso-timer-progress { stroke: Highlight; }
+  .descanso-timer-track { stroke: GrayText; }
+}
