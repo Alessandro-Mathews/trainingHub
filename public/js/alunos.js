@@ -21,6 +21,13 @@ const openers = new Map();
 let responsavelGeneration = 0;
 let responsavel = { aluno: null };
 let responsavelClosing = false;
+// TH-66: coluna "Instrutor". Os vínculos são lidos depois da listagem (que segue sem N+1), por aluno,
+// pela rota já existente GET /api/alunos/{id}/instrutor, no máximo 4 por vez; cada célula é
+// atualizada no lugar, sem redesenhar a tabela.
+let vinculos = new Map(); // aluno.id → { state: 'loading' | 'ok' | 'error', instrutorId }
+let instrutorNomes = null; // instrutor.id → nome (null: listagem de instrutores indisponível)
+const vinculoControls = new Map(); // aluno.id → { label, button, name }
+let vinculoGeneration = 0;
 const unconfirmedResponsaveis = new Map();
 
 function text(id, value) { element(id).textContent = value; }
@@ -148,8 +155,73 @@ function controls() {
   responsavelControls();
 }
 
+function paintVinculo(alunoId) {
+  const control = vinculoControls.get(alunoId);
+  if (!control) return;
+  const entry = vinculos.get(alunoId) ?? { state: 'loading', instrutorId: null };
+  let label = 'Consultando...';
+  if (entry.state === 'error') label = 'Indisponível';
+  else if (entry.state === 'ok') {
+    label = entry.instrutorId === null ? 'Sem instrutor'
+      : instrutorNomes === null ? 'Nome indisponível' : (instrutorNomes.get(entry.instrutorId) || 'Instrutor não identificado');
+  }
+  control.label.textContent = label;
+  control.label.classList.toggle('is-empty', entry.state === 'ok' && entry.instrutorId === null);
+  const verb = entry.state === 'ok' && entry.instrutorId !== null ? 'Trocar' : 'Vincular';
+  const icon = document.createElement('span');
+  icon.className = 'th-icon icon-instrutores';
+  icon.setAttribute('aria-hidden', 'true');
+  control.button.replaceChildren(icon, verb);
+  control.button.setAttribute('aria-label', `${verb} instrutor de ${control.name}`);
+}
+
+async function loadVinculos() {
+  const token = ++vinculoGeneration;
+  vinculos = new Map(alunos.map((aluno) => [aluno.id, { state: 'loading', instrutorId: null }]));
+  for (const id of vinculoControls.keys()) paintVinculo(id);
+  let nomes = null;
+  try {
+    const lista = await getJson('/api/instrutores');
+    if (!Array.isArray(lista)) throw new ApiError(502);
+    nomes = new Map(lista.filter((item) => item && parseId(item.id) !== null)
+      .map((item) => [item.id, users.get(item.usuario_id)?.nome ?? null]));
+  } catch (error) {
+    if (sessionExpired(error)) return;
+  }
+  if (token !== vinculoGeneration) return;
+  instrutorNomes = nomes;
+  const queue = [...alunos];
+  const worker = async () => {
+    while (queue.length > 0) {
+      const aluno = queue.shift();
+      let entry;
+      try {
+        entry = { state: 'ok', instrutorId: readResponsavel(await getJson(`/api/alunos/${aluno.id}/instrutor`)) };
+      } catch (error) {
+        if (sessionExpired(error)) { vinculoGeneration++; return; }
+        entry = { state: 'error', instrutorId: null };
+      }
+      if (token !== vinculoGeneration) return;
+      // The modal may have confirmed a newer value meanwhile (syncVinculo): keep it.
+      if (vinculos.get(aluno.id)?.state !== 'loading') continue;
+      vinculos.set(aluno.id, entry);
+      paintVinculo(aluno.id);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, queue.length) }, worker));
+}
+
+// Value confirmed by the instructor modal (load, reconciliation or save) also updates the column.
+function syncVinculo(state, instrutorId) {
+  vinculos.set(state.aluno.id, { state: 'ok', instrutorId });
+  const nome = instrutorId === null ? null : state.accounts?.get(state.instrutores?.get(instrutorId)?.usuario_id)?.nome;
+  if (nome && instrutorNomes) instrutorNomes.set(instrutorId, nome);
+  paintVinculo(state.aluno.id);
+}
+
 function render() {
   const rows = document.createDocumentFragment();
+  vinculoControls.clear();
   for (const aluno of alunos) {
     const user = users.get(aluno.usuario_id);
     const row = document.createElement('tr');
@@ -164,30 +236,63 @@ function render() {
     } else status.textContent = 'Indisponível';
     row.append(status, cell(formatAlunoDate(aluno.criado_em)));
     const actions = cell('');
+    // TH-66: ações numa linha só. "Editar" fica visível; as demais vão para um menu
+    // (dropdown Bootstrap local, navegável por teclado). Ao fechar o modal, o foco
+    // volta para o botão do menu, já que o item some com o menu fechado.
     const group = document.createElement('div');
-    group.className = 'd-flex flex-wrap gap-2';
+    group.className = 'row-actions';
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'btn btn-sm btn-outline-secondary row-actions-more';
+    more.dataset.action = 'menu';
+    more.setAttribute('data-bs-toggle', 'dropdown');
+    more.setAttribute('data-bs-popper-config', '{"strategy":"fixed"}');
+    more.setAttribute('aria-expanded', 'false');
+    more.setAttribute('aria-label', `Mais ações para ${name}`);
+    more.textContent = '⋯';
     const edit = button('Editar', () => openEdit(user, edit));
-    const change = button(user?.ativo === false ? 'Ativar' : 'Desativar', () => openStatus(user, change));
+    edit.className = 'btn btn-sm btn-outline-secondary';
+    const change = button(user?.ativo === false ? 'Ativar' : 'Desativar', () => openStatus(user, more));
+    change.className = 'dropdown-item';
     change.dataset.action = 'status';
-    const instructor = button('Instrutor responsável', () => openResponsavel(aluno, instructor));
+    // Instrutor atual visível na linha; o botão abre o fluxo do vínculo (TH-33) e recebe o foco de volta.
+    const vinculo = cell('');
+    vinculo.className = 'aluno-vinculo';
+    const vinculoLabel = document.createElement('span');
+    vinculoLabel.className = 'aluno-vinculo-nome';
+    const instructor = button('Vincular', () => openResponsavel(aluno, instructor));
+    instructor.className = 'btn btn-sm btn-outline-secondary aluno-vinculo-acao';
     instructor.dataset.action = 'responsavel';
-    instructor.setAttribute('aria-label', `Instrutor responsável por ${name}`);
+    vinculo.append(vinculoLabel, instructor);
+    vinculoControls.set(aluno.id, { label: vinculoLabel, button: instructor, name });
+    paintVinculo(aluno.id);
     edit.setAttribute('aria-label', `Editar conta de ${name}`);
     change.setAttribute('aria-label', `${user?.ativo === false ? 'Ativar' : 'Desativar'} conta de ${name}`);
     edit.dataset.unavailable = String(!user);
     const self = user?.ativo === true && user.id === context.userId;
     change.dataset.unavailable = String(!user || self);
+    const menu = document.createElement('ul');
+    menu.className = 'dropdown-menu dropdown-menu-end';
+    const entry = (...children) => {
+      const li = document.createElement('li');
+      li.append(...children);
+      menu.append(li);
+    };
+    entry(change);
     if (self) {
       const explanation = document.createElement('span');
       explanation.id = `aluno-self-${aluno.id}`;
-      explanation.className = 'small';
+      explanation.className = 'dropdown-item-text small';
       explanation.textContent = 'Você não pode desativar a própria conta.';
       change.setAttribute('aria-describedby', explanation.id);
-      actions.append(explanation);
+      entry(explanation);
     }
-    group.append(edit, change, instructor);
+    const dropdown = document.createElement('div');
+    dropdown.className = 'dropdown';
+    dropdown.append(more, menu);
+    group.append(edit, dropdown);
     actions.append(group);
-    row.append(actions);
+    row.append(vinculo, actions);
     rows.append(row);
   }
   element('alunos-rows').replaceChildren(rows);
@@ -268,8 +373,10 @@ export async function loadAlunos() {
   controls();
   // Profile failures must not determine the result of the independent listing.
   const metadata = loadProfiles();
+  let links = null;
   try {
     await snapshot();
+    links = loadVinculos();
     if (accountUnconfirmed) {
       accountUnconfirmed = false;
       element('aluno-create-mode').value = 'existing';
@@ -288,6 +395,7 @@ export async function loadAlunos() {
     loading = false;
     controls();
     await metadata;
+    await links;
   }
 }
 
@@ -451,6 +559,7 @@ function responsavelOperation(state) {
 
 function observedResponsavel(state, observed, desired) {
   state.current = observed;
+  syncVinculo(state, observed);
   unconfirmedResponsaveis.delete(state.aluno.id);
   state.needsRefresh = observed !== desired;
   renderResponsavel();
@@ -511,6 +620,7 @@ async function loadResponsavel(opening = false) {
       state.ready = true;
     } catch (error) { failure ||= error; }
     state.needsRefresh = !!failure;
+    if (state.current !== undefined) syncVinculo(state, state.current);
     renderResponsavel();
     if (failure) text('aluno-responsavel-feedback', responsavelError(failure));
     else if (unconfirmedResponsaveis.has(state.aluno.id)) {
@@ -567,6 +677,7 @@ async function submitResponsavel(event) {
     if (saved !== candidate.id) throw new ApiError(502);
     state.current = saved;
     unconfirmedResponsaveis.delete(state.aluno.id);
+    syncVinculo(state, saved);
     renderResponsavel();
     operationFeedback('responsavel', previous === null ? 'Instrutor definido com sucesso.' : 'Instrutor alterado com sucesso.');
   } catch (error) {
@@ -600,6 +711,8 @@ function operationFeedback(name, message) {
 function completed(aluno) {
   if (!validAluno(aluno) || aluno.usuario_id !== pendingUser) throw new ApiError(502);
   if (!alunos.some((item) => item.id === aluno.id)) alunos.push(aluno);
+  // A new Aluno has no instructor yet; without this the column would stay "Consultando...".
+  if (!vinculos.has(aluno.id)) vinculos.set(aluno.id, { state: 'ok', instrutorId: null });
   pendingUser = null;
   accountUnconfirmed = false;
   uncertain = false;

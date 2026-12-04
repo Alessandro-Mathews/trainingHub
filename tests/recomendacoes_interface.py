@@ -180,7 +180,7 @@ assert.equal(e('recomendacao-motivo-alerta').hidden,true);
 assert.equal(incompleteNotices().length,[1,2].filter(dia=>count(dia)<2).length);
 for(const [index,card] of cards().entries()){
   const [link]=card.querySelectorAll('a');const nome=byDay(rec)[index].nome;
-  assert.equal(link.textContent,'Ver execução');assert.equal(link.getAttribute('target'),'_blank');
+  assert.equal(link.textContent,'Vídeo');assert.equal(link.getAttribute('target'),'_blank');
   assert.equal(link.getAttribute('rel'),'noopener noreferrer');
   assert.equal(link.getAttribute('href'),'https://www.youtube.com/results?search_query='+encodeURIComponent(nome+' execução'));
 }

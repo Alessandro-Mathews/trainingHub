@@ -166,6 +166,8 @@ async function setup(){
 }
 const action=(index=0)=>e('alunos-rows').children[index].querySelectorAll('button').find(item=>item.dataset.action==='responsavel');
 const open=(index=0)=>action(index).fire('click');
+// TH-66: the action is the "Vincular"/"Trocar" button in the "Instrutor" column; focus returns to it.
+const vinculo=(index=0)=>e('alunos-rows').children[index].children[4];
 const choose=async id=>{e('aluno-responsavel-select').value=id;await e('aluno-responsavel-select').fire('change');};
 const submit=()=>e('aluno-responsavel-form').fire('submit');
 const close=()=>window.bootstrap.Modal.getInstance(e('aluno-responsavel-modal')).hide();
@@ -173,8 +175,13 @@ const values=()=>e('aluno-responsavel-select').children.map(item=>item.value);
 const writes=()=>calls.filter(item=>item.method==='PUT');
 const feedback=()=>e('aluno-responsavel-feedback').textContent;
 await setup();
-assert.equal(calls.length,3,'TH-31 request count');
-assert.equal(calls.some(item=>item.url.endsWith('/instrutor')),false,'No N+1');
+// TH-66: the listing itself stays at 3 GETs (no N+1); the "Instrutor" column is read afterwards,
+// one GET per aluno on the existing route, plus the instructor list for the names.
+assert.equal(calls.slice(0,3).some(item=>item.url.endsWith('/instrutor')),false,'Listing without N+1');
+assert.equal(calls.length,6,'TH-31 request count plus the TH-66 column');
+assert.deepEqual(calls.slice(3).map(item=>item.url).sort(),['/api/alunos/301/instrutor','/api/alunos/302/instrutor','/api/instrutores']);
+assert.deepEqual([vinculo(0).querySelectorAll('span')[0].textContent,action().textContent],['Sem instrutor','Vincular']);
+assert.equal(action().getAttribute('aria-label'),'Vincular instrutor de Aluno A');
 assert.equal(e('alunos-rows').querySelectorAll('button').filter(item=>item.dataset.action==='responsavel').length,2);
 assert.match(action().getAttribute('aria-label'),/Aluno A/);
 assert.equal(e('aluno-responsavel-modal').getAttribute('aria-labelledby'),'aluno-responsavel-title');
@@ -185,8 +192,8 @@ assert(root.querySelectorAll('label').some(item=>item.getAttribute('for')==='alu
 assert.match(e('aluno-responsavel-modal').children.find(item=>item.tagName==='div').getAttribute('class'),/modal-dialog-scrollable/);
 assert.match(e('alunos-table-container').getAttribute('class'),/table-responsive/);
 const opener=action();await open();
-assert.equal(calls.length,7,'Four GETs per modal');
-assert.deepEqual(calls.slice(3).map(item=>item.url).sort(),['/api/alunos/301/instrutor','/api/instrutores',`/api/usuarios?academia_id=${academy}`,'/api/perfis'].sort());
+assert.equal(calls.length,10,'Four GETs per modal');
+assert.deepEqual(calls.slice(6).map(item=>item.url).sort(),['/api/alunos/301/instrutor','/api/instrutores',`/api/usuarios?academia_id=${academy}`,'/api/perfis'].sort());
 assert.equal(e('aluno-responsavel-aluno').textContent,'Aluno A');
 assert.equal(document.activeElement.id,'aluno-responsavel-cancel');
 assert.match(e('aluno-responsavel-current').textContent,/Nenhum instrutor definido/);
@@ -201,7 +208,9 @@ for(const value of ['', '0','-1','1e3','9223372036854775808','601']){await choos
 await choose('501');assert.equal(e('aluno-responsavel-submit').disabled,false);await submit();
 assert.equal(writes().length,1);assert.equal(writes()[0].url,'/api/alunos/301/instrutor');
 assert.equal(writes()[0].body,'{"instrutor_id":501}','Instrutor.id, not Usuario.id');
-assert.equal(calls.length,8,'Saving adds only one PUT');assert.match(feedback(),/definido com sucesso/);
+assert.equal(calls.length,11,'Saving adds only one PUT');assert.match(feedback(),/definido com sucesso/);
+assert.deepEqual([vinculo(0).querySelectorAll('span')[0].textContent,action().textContent],['Instrutor válido','Trocar'],'Column updated in place');
+assert.equal(action().getAttribute('aria-label'),'Trocar instrutor de Aluno A');
 assert.match(e('aluno-responsavel-current').textContent,/Instrutor válido/);
 await choose('501');await submit();assert.equal(writes().length,1,'Same instructor must not write');
 await choose('505');await submit();assert.match(feedback(),/alterado com sucesso/);
@@ -290,7 +299,7 @@ for(const limit of ['1','1099511627776','9007199254740993','9223372036854775807'
 }
 for(const status of [400,403,404,409]){
   await setup();await open();putMode=status;await choose('501');await submit();
-  assert.equal(writes().length,1);assert.equal(calls.length,8);assert.equal(e('aluno-responsavel-submit').disabled,true);
+  assert.equal(writes().length,1);assert.equal(calls.length,11);assert.equal(e('aluno-responsavel-submit').disabled,true);
   assert.equal(feedback().includes('SQL'),false);
   assert.match(feedback(),new RegExp(({400:'não está elegível',403:'não tem permissão',404:'indisponível',409:'dados mudaram'})[status]));
   putMode='ok';await e('aluno-responsavel-refresh').fire('click');await choose('501');assert.equal(e('aluno-responsavel-submit').disabled,false);
@@ -319,7 +328,7 @@ await submit();assert.equal(writes().length,1,'Double-submit guard');
 assert.equal((await close()).prevented,true,'Write must prevent modal close');
 assert.equal(e('aluno-responsavel-cancel').disabled,true);assert.match(feedback(),/Salvando/);
 assert.match(e('aluno-responsavel-current').textContent,/Nenhum instrutor definido/,'No optimistic replacement');
-await module.loadAlunos();assert.equal(calls.length,8,'List refresh cannot race the modal write');
+await module.loadAlunos();assert.equal(calls.length,11,'List refresh cannot race the modal write');
 putHold.resolve();await writing;await close();
 
 for(const failure of [500,'transport','invalid','mismatch']){

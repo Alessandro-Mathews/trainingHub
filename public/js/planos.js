@@ -20,6 +20,19 @@ const contadores = new Map();
 let dialog = null;
 let pending = null;
 const openers = new Map();
+// TH-66: "Ver mais" só aparece quando a descrição passa das 2 linhas do line-clamp (mesmo padrão
+// de Exercícios). A medida é feita depois de renderizar e de novo ao redimensionar a janela.
+let descriptionToggles = [];
+let resizeTimer = null;
+
+function syncDescriptionToggles() {
+  for (const { content, toggle } of descriptionToggles) {
+    if (!content.isConnected) continue;
+    // Aberta, a descrição não está truncada; o controle fica para permitir resumir de novo.
+    if (toggle.getAttribute('aria-expanded') === 'true') toggle.hidden = false;
+    else toggle.hidden = !(content.scrollHeight > content.clientHeight + 1);
+  }
+}
 const kinds = ['create', 'edit', 'status'];
 
 export function reaisParaCentavos(value) {
@@ -153,6 +166,7 @@ async function loadAtivos(token) {
 function render() {
   const rows = document.createDocumentFragment();
   contadores.clear();
+  descriptionToggles = [];
   for (const plano of planos.values()) {
     const row = document.createElement('tr');
     row.append(cell('Nome', plano.nome));
@@ -161,16 +175,21 @@ function render() {
     content.className = 'planos-description';
     if (plano.descricao) {
       content.id = `plano-description-${plano.id}`;
-      const expand = button('Mostrar descrição completa', () => {
+      const label = (expanded) => `${expanded ? 'Ver menos' : 'Ver mais'}: descrição do plano ${plano.nome}`;
+      const expand = button('Ver mais', () => {
         const expanded = expand.getAttribute('aria-expanded') !== 'true';
         content.classList.toggle('is-expanded', expanded);
         expand.setAttribute('aria-expanded', String(expanded));
-        expand.textContent = expanded ? 'Resumir descrição' : 'Mostrar descrição completa';
+        expand.setAttribute('aria-label', label(expanded));
+        expand.textContent = expanded ? 'Ver menos' : 'Ver mais';
       });
       expand.className = 'btn btn-link planos-description-toggle';
+      expand.hidden = true;
       expand.setAttribute('aria-expanded', 'false');
       expand.setAttribute('aria-controls', content.id);
+      expand.setAttribute('aria-label', label(false));
       description.append(expand);
+      descriptionToggles.push({ content, toggle: expand });
     }
     row.append(description, cell('Valor', formatarValor(plano.valor_centavos)),
       cell('Duração', `${plano.duracao_dias} ${plano.duracao_dias === '1' ? 'dia' : 'dias'}`));
@@ -197,6 +216,7 @@ function render() {
   element('planos-error').hidden = true;
   element('planos-state').hidden = planos.size !== 0;
   element('planos-table-container').hidden = planos.size === 0;
+  syncDescriptionToggles();
   const empty = document.createElement('p');
   empty.textContent = 'Nenhum plano cadastrado';
   const create = button('Novo plano', () => openCreate(create));
@@ -456,6 +476,10 @@ export function initPlanos(authContext) {
   dialog = pending = null;
   if (initialized) { controls(); return; }
   initialized = true;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(syncDescriptionToggles, 150);
+  });
   element('refresh-planos').addEventListener('click', loadPlanos);
   element('retry-planos').addEventListener('click', loadPlanos);
   element('create-plano').addEventListener('click', (event) => openCreate(event.currentTarget));

@@ -61,7 +61,12 @@ const source=(await readFile('public/js/exercicios.js','utf8')).replace("'./api.
 let sequence=0;
 const moduleURL=()=>dataURL(source+'\n// '+sequence++);
 
+// TH-66: layout mínimo para o line-clamp de 2 linhas (20 px por linha, `layout.chars` caracteres por linha).
+const layout={chars:1000};
+let windowListeners={};
 class Element {
+  get scrollHeight() { return Math.ceil(this.textContent.length / layout.chars) * 20; }
+  get clientHeight() { return Math.min(Math.ceil(this.textContent.length / layout.chars), 2) * 20; }
   constructor(tag, attrs = {}) {
     this.tagName = tag; this.attributes = {...attrs}; this.children = []; this.listeners = {};
     this.id = attrs.id || ''; this.value = attrs.value || ''; this.defaultValue = this.value;
@@ -143,7 +148,8 @@ function fixture() {
       this.shown=false;this.element.hidden=true;await this.element.fire('hidden.bs.modal');
     }
   }
-  globalThis.window = {bootstrap:{Modal,Offcanvas:{getInstance(){return null;}}},addEventListener(){}};
+  windowListeners={};
+  globalThis.window = {bootstrap:{Modal,Offcanvas:{getInstance(){return null;}}},addEventListener(type,callback){(windowListeners[type]||=[]).push(callback);}};
   globalThis.location = {hash:'#exercicios',destinations:[],replace(path){this.destinations.push(path);if(path.startsWith('#'))this.hash=path;}};
   return document.getElementById;
 }
@@ -201,14 +207,14 @@ assert.equal(e('exercicios-group-filter').children.filter(node=>node.tagName==='
 assert.match(rows()[2].textContent,/Inativo/);
 assert.equal(e('create-exercicio').hidden,false);assert.equal(e('create-exercicio').disabled,false);
 assert.equal(e('exercicios-actions-header').hidden,false);assert.equal(manageButtons().length,6);
-// TH-67: "Ver execução" in the name cell (YouTube search, new tab, no opener/referrer), also for INSTRUTOR.
+// TH-67/TH-66: "▶ Vídeo" in the Ações column (YouTube search, new tab, no opener/referrer), also for INSTRUTOR.
 for(const actor of [admin,{...admin,role:'INSTRUTOR'}]){
   await setup(catalog(),actor);
-  assert.deepEqual(rows().map(row=>row.children[0].querySelectorAll('a').map(link=>[link.textContent,link.getAttribute('href'),
+  assert.deepEqual(rows().map(row=>row.children[4].querySelectorAll('a').map(link=>[link.textContent,link.getAttribute('href'),
     link.getAttribute('target'),link.getAttribute('rel')])[0]),
-    [['Ver execução','https://www.youtube.com/results?search_query=Supino%20Inclinado%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer'],
-     ['Ver execução','https://www.youtube.com/results?search_query=Abd%C3%B4men%20Crunch%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer'],
-     ['Ver execução','https://www.youtube.com/results?search_query=Remada%20Curvada%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer']]);
+    [['Vídeo','https://www.youtube.com/results?search_query=Supino%20Inclinado%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer'],
+     ['Vídeo','https://www.youtube.com/results?search_query=Abd%C3%B4men%20Crunch%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer'],
+     ['Vídeo','https://www.youtube.com/results?search_query=Remada%20Curvada%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer']]);
   assert(!calls.some(call=>call.url.includes('youtube')),'No request to YouTube');
 }
 await setup([]);
@@ -219,6 +225,32 @@ for(const [mode,message] of [[500,/servidor/],['network',/conectar/],[403,/Sem p
   assert.equal(e('exercicios-error').hidden,false);assert.match(e('exercicios-error').textContent,message);
   assert.equal(e('exercicios-table-container').hidden,true);assert.doesNotMatch(e('exercicios-error').textContent,/private/);
   getMode=null;await e('retry-exercicios').fire('click');assert.equal(e('exercicios-error').hidden,true);
+}
+
+// TH-66: "Ver mais" só para descrição truncada; expande com aria-expanded; o resize (com debounce) mede de novo.
+{
+  layout.chars=60;
+  const long='Execução lenta e controlada, sem impulso. '.repeat(10);
+  await setup([exercise({descricao:long}),exercise({id:'2',nome:'Abdômen Crunch',descricao:'Curta.',grupo_muscular:'Abdômen'}),
+    exercise({id:'3',nome:'Remada Curvada',descricao:null,grupo_muscular:'Costas'})]);
+  const toggle=name=>rows().find(row=>row.children[0].children[1].textContent===name).children[1].querySelectorAll('button')[0];
+  const longToggle=toggle('Supino Inclinado');
+  assert.equal(longToggle.hidden,false);assert.equal(longToggle.textContent,'Ver mais');
+  assert.equal(longToggle.getAttribute('aria-expanded'),'false');
+  assert.equal(longToggle.getAttribute('aria-controls'),`exercicio-description-${large}`);
+  assert.equal(longToggle.getAttribute('aria-label'),'Ver mais: descrição de Supino Inclinado');
+  assert.equal(toggle('Abdômen Crunch').hidden,true,'Short descriptions show no control');
+  assert.equal(toggle('Remada Curvada'),undefined,'No description, no control');
+  await longToggle.fire('click');
+  assert.equal(longToggle.getAttribute('aria-expanded'),'true');assert.equal(longToggle.textContent,'Ver menos');
+  assert.equal(longToggle.getAttribute('aria-label'),'Ver menos: descrição de Supino Inclinado');
+  await longToggle.fire('click');assert.equal(longToggle.getAttribute('aria-expanded'),'false');
+  const resize=async()=>{for(let index=0;index<3;index++)for(const callback of windowListeners.resize||[])callback();await new Promise(resolve=>setTimeout(resolve,200));};
+  assert.equal((windowListeners.resize||[]).length,1);
+  layout.chars=10000;await resize();assert.equal(longToggle.hidden,true,'Wider window: no longer truncated');
+  layout.chars=60;await resize();assert.equal(longToggle.hidden,false,'Narrower window: truncated again');
+  await longToggle.fire('click');layout.chars=10000;await resize();assert.equal(longToggle.hidden,false,'Expanded keeps its control');
+  layout.chars=1000;
 }
 
 // Create: whitespace name and missing group are rejected locally; empty description becomes null.
@@ -284,8 +316,8 @@ await tick();assert.equal(writes().length,2,'No automatic retry');
 // INSTRUTOR: list and filters without management controls.
 await setup(catalog(),{...admin,role:'INSTRUTOR'});
 assert.equal(rows().length,3);assert.equal(manageButtons().length,0);
-assert.equal(e('create-exercicio').hidden,true);assert.equal(e('exercicios-actions-header').hidden,true);
-assert(rows().every(row=>row.children.length===4));
+assert.equal(e('create-exercicio').hidden,true);assert.equal(e('exercicios-actions-header').hidden,false);
+assert(rows().every(row=>row.children.length===5));assert.equal(manageButtons().length,0,'INSTRUTOR: only the video link in Ações');
 await filter('exercicios-group-filter','Peitoral');assert.deepEqual(names(),['Supino Inclinado']);
 await e('create-exercicio').fire('click');assert.equal(window.bootstrap.Modal.getInstance(e('exercicio-form-modal')),undefined);
 await setup([],{...admin,role:'INSTRUTOR'});assert.equal(e('exercicios-empty-create'),null);

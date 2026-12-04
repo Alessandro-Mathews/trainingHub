@@ -184,14 +184,19 @@ export function execucaoUrl(nome) {
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${nome} execução`)}`;
 }
 
-export function videoLink(nome, className = 'btn btn-link px-0 exercicio-video') {
+// TH-66: botão secundário pequeno com ícone de play ("▶ Vídeo"); o nome acessível começa pelo
+// texto visível (Label in Name).
+export function videoLink(nome, className = 'btn btn-outline-secondary btn-sm exercicio-video') {
   const link = document.createElement('a');
   link.className = className;
   link.setAttribute('href', execucaoUrl(nome));
   link.setAttribute('target', '_blank');
   link.setAttribute('rel', 'noopener noreferrer');
-  link.setAttribute('aria-label', `Ver execução de ${nome} no YouTube (abre em nova aba)`);
-  link.textContent = 'Ver execução';
+  link.setAttribute('aria-label', `Vídeo: ver execução de ${nome} no YouTube (abre em nova aba)`);
+  const icon = document.createElement('span');
+  icon.className = 'th-icon icon-play';
+  icon.setAttribute('aria-hidden', 'true');
+  link.append(icon, 'Vídeo');
   return link;
 }
 

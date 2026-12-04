@@ -225,7 +225,8 @@ async function setup() {
   module.initAlunos(actor);
   await module.visitAlunos();
 }
-const rowButtons=()=>e('alunos-rows').querySelectorAll('button').filter(button=>button.dataset.action!=='responsavel');
+// TH-66: the "⋯" menu toggle (data-action="menu") is not a row action itself.
+const rowButtons=()=>e('alunos-rows').querySelectorAll('button').filter(button=>!['responsavel','menu'].includes(button.dataset.action));
 async function newAccount() {
   await e('create-aluno').fire('click');
   e('aluno-create-name').value='Nova conta';
@@ -254,6 +255,39 @@ assert.match(e('alunos-rows').textContent,/Aluno real/);
 assert.match(e('alunos-rows').textContent,/aluno@example.test/);
 assert.match(e('alunos-rows').textContent,/16\/11\/2026 12:34/);
 assert.equal(e('alunos-rows').children.length,1);
+// TH-66: "Editar" stays visible; status lives in a keyboard-accessible Bootstrap dropdown (toggle with
+// aria-expanded/aria-label, item as a real button inside li). The responsible instructor has its own
+// column ("Instrutor"): current name (or "Sem instrutor") and a small "Vincular"/"Trocar" button.
+{
+  const row=e('alunos-rows').children[0];
+  const buttons=row.querySelectorAll('button');
+  assert.deepEqual(buttons.map(b=>b.textContent),['Vincular','Editar','⋯','Desativar']);
+  assert.equal(row.children.length,6);assert.equal(row.children[4].className,'aluno-vinculo');
+  assert.equal(buttons[0].dataset.action,'responsavel');assert.match(buttons[0].className,/btn-sm/);
+  assert.equal(buttons[0].getAttribute('aria-label'),'Vincular instrutor de Aluno real');
+  const more=buttons[2];
+  assert.equal(more.dataset.action,'menu');assert.equal(more.getAttribute('data-bs-toggle'),'dropdown');
+  assert.equal(more.getAttribute('aria-expanded'),'false');assert.equal(more.getAttribute('aria-label'),'Mais ações para Aluno real');
+  assert.equal(more.parent.className,'dropdown');
+  const menu=more.parent.children[1];assert.equal(menu.tagName,'ul');assert.match(menu.className,/dropdown-menu/);
+  assert.deepEqual(menu.children.map(li=>li.tagName),['li'],'Only Desativar/Ativar in the menu');
+  assert.equal(buttons[3].className,'dropdown-item');
+  assert.match(buttons[1].className,/btn-sm/);
+}
+// TH-66: column states. Names list down: "Nome indisponível" (not "Instrutor não identificado");
+// unknown instructor id: "Instrutor não identificado".
+{
+  const base=globalThis.fetch;
+  const label=()=>e('alunos-rows').children[0].children[4].querySelectorAll('span')[0].textContent;
+  globalThis.fetch=async(url,options={})=>url==='/api/instrutores'?response('SQL',500)
+    :url.endsWith('/instrutor')?response('{"instrutor_id":91}'):base(url,options);
+  await module.loadAlunos();assert.equal(label(),'Nome indisponível');
+  assert.equal(e('alunos-rows').children[0].querySelectorAll('button')[0].textContent,'Trocar');
+  globalThis.fetch=async(url,options={})=>url==='/api/instrutores'?response('[]')
+    :url.endsWith('/instrutor')?response('{"instrutor_id":91}'):base(url,options);
+  await module.loadAlunos();assert.equal(label(),'Instrutor não identificado');
+  globalThis.fetch=base;await module.loadAlunos();
+}
 assert.equal(e('aluno-existing-user').children.length,2); // placeholder and only eligible account
 for (const [input,expected] of [['2024-02-29 23:59:59','29/02/2024 23:59'],['2023-02-29 12:00:00','Data indisponível'],['2026-13-01 00:00:00','Data indisponível'],['2026-01-01 24:00:00','Data indisponível'],['bad','Data indisponível']]) assert.equal(module.formatAlunoDate(input),expected);
 listRaw=`[${alunoRaw()},${alunoRaw('302','202')},${alunoRaw('303','999')}]`;
@@ -266,6 +300,8 @@ assert.equal(rowButtons().at(-2).disabled,true);
 listRaw=`[${alunoRaw('304','100')}]`;usersRaw=`[${userRaw('100','Própria conta')}]`;
 await module.loadAlunos();assert.equal(rowButtons()[1].disabled,true);
 assert.match(e('alunos-rows').textContent,/Você não pode desativar/);
+// The self-deactivation explanation sits inside the menu, under the disabled item it describes.
+assert.equal(rowButtons()[1].parent.parent.children[1].children[0].id,rowButtons()[1].getAttribute('aria-describedby'));
 await setup(); mode='profile-error'; await module.loadAlunos();
 assert.equal(e('alunos-rows').children.length,1);assert.equal(e('create-aluno').disabled,true);
 for(const raw of ['[]',`[{"id":${profileId},"nome":"Aluno","ativo":0}]`]) {
@@ -306,6 +342,13 @@ assert.equal(recordBodies[0],`{"academia_id":${academy},"perfil_id":${profileId}
 assert.equal(recordBodies[1],'{"usuario_id":9223372036854775806}');
 assert.equal(e('aluno-create-password').value,'');assert.match(e('alunos-feedback').textContent,/sucesso/);
 assert.equal(e('alunos-rows').children.length,2);
+// TH-66: a new Aluno has no instructor; its column must not stay "Consultando...".
+{
+  const label=i=>e('alunos-rows').children[i].children[4].querySelectorAll('span')[0].textContent;
+  assert.equal(label(1),'Sem instrutor');
+  // In this fake the link GET answers with an array: invalid, so the old row shows "Indisponível".
+  assert.equal(label(0),'Indisponível');
+}
 
 await setup();await newAccount();
 const initialFetch=globalThis.fetch;
@@ -507,6 +550,9 @@ usersRaw=`[${userRaw('201',attack)}]`;await module.loadAlunos();
 assert(e('alunos-rows').textContent.includes(attack));assert.equal(e('alunos-rows').querySelectorAll('script, img').length,0);
 await rowButtons()[1].fire('click');assert(e('aluno-status-question').textContent.includes(attack));
 assert.equal(e('aluno-status-question').querySelectorAll('script, img').length,0);
+// TH-66: closing the status modal opened from the "⋯" menu returns focus to that menu toggle.
+await window.bootstrap.Modal.getInstance(e('aluno-status-modal')).hide();
+assert.equal(document.activeElement,e('alunos-rows').children[0].querySelectorAll('button').find(b=>b.dataset.action==='menu'));
 usersRaw=`[${userRaw('201',attack).replace('"aluno@example.test"',JSON.stringify(attack))}]`;
 await module.loadAlunos();assert(e('alunos-rows').children[0].children[1].textContent.includes(attack));
 assert.equal(e('alunos-rows').querySelectorAll('script, img').length,0);

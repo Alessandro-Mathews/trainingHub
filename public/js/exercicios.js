@@ -17,6 +17,19 @@ let denied = false;
 let exercicios = new Map();
 let dialog = null;
 const openers = new Map();
+// TH-66: "Ver mais" só aparece quando a descrição passa das 2 linhas do line-clamp. A medida
+// (scrollHeight × clientHeight) é feita depois de renderizar e de novo ao redimensionar a janela.
+let descriptionToggles = [];
+let resizeTimer = null;
+
+function syncDescriptionToggles() {
+  for (const { content, toggle } of descriptionToggles) {
+    if (!content.isConnected) continue;
+    // Aberta, a descrição não está truncada; o controle fica para permitir resumir de novo.
+    if (toggle.getAttribute('aria-expanded') === 'true') toggle.hidden = false;
+    else toggle.hidden = !(content.scrollHeight > content.clientHeight + 1);
+  }
+}
 
 // Only these roles manage the catalog. The API remains the authority; this only hides actions.
 function canManage() {
@@ -84,7 +97,7 @@ function controls() {
   element('retry-exercicios').disabled = busy;
   element('create-exercicio').hidden = !manage;
   element('create-exercicio').disabled = !manage || blocked;
-  element('exercicios-actions-header').hidden = !manage;
+  element('exercicios-actions-header').hidden = false;
   if (element('exercicios-empty-create')) element('exercicios-empty-create').disabled = element('create-exercicio').disabled;
   for (const action of element('exercicios-rows').querySelectorAll('button')) {
     if (action.dataset.manage === 'true') action.disabled = blocked;
@@ -124,42 +137,47 @@ function cell(label, value) {
 
 function row(exercicio) {
   const tr = document.createElement('tr');
-  const name = cell('Nome', exercicio.nome);
-  // TH-67: execution video search, also for INSTRUTOR (read-only catalog).
-  name.append(videoLink(exercicio.nome, 'btn btn-link px-0 d-block exercicio-video'));
-  tr.append(name);
+  tr.append(cell('Nome', exercicio.nome));
   const description = cell('Descrição', exercicio.descricao || 'Sem descrição');
   const content = description.children[1];
   content.className = 'planos-description';
   if (exercicio.descricao) {
     content.id = `exercicio-description-${exercicio.id}`;
-    const expand = button('Mostrar descrição completa', () => {
+    const label = (expanded) => `${expanded ? 'Ver menos' : 'Ver mais'}: descrição de ${exercicio.nome}`;
+    const expand = button('Ver mais', () => {
       const expanded = expand.getAttribute('aria-expanded') !== 'true';
       content.classList.toggle('is-expanded', expanded);
       expand.setAttribute('aria-expanded', String(expanded));
-      expand.textContent = expanded ? 'Resumir descrição' : 'Mostrar descrição completa';
+      expand.setAttribute('aria-label', label(expanded));
+      expand.textContent = expanded ? 'Ver menos' : 'Ver mais';
     });
     expand.className = 'btn btn-link planos-description-toggle';
+    expand.hidden = true;
     expand.setAttribute('aria-expanded', 'false');
     expand.setAttribute('aria-controls', content.id);
+    expand.setAttribute('aria-label', label(false));
     description.append(expand);
+    descriptionToggles.push({ content, toggle: expand });
   }
   const status = cell('Status', '');
   const badge = status.children[1];
   badge.className = `status-badge${exercicio.ativo ? '' : ' inactive'}`;
   badge.textContent = exercicio.ativo ? 'Ativo' : 'Inativo';
   tr.append(description, cell('Grupo muscular', exercicio.grupo_muscular), status);
+  // TH-66: coluna Ações para todos os perfis. "▶ Vídeo" (TH-67, busca da execução) também para o
+  // INSTRUTOR, que só consulta o catálogo; Editar/Desativar só para quem gerencia.
+  const actions = cell('Ações', '');
+  const group = document.createElement('div');
+  group.className = 'd-flex flex-wrap gap-2';
+  group.append(videoLink(exercicio.nome));
+  actions.append(group);
+  tr.append(actions);
   if (canManage()) {
-    const actions = cell('Ações', '');
-    const group = document.createElement('div');
-    group.className = 'd-flex flex-wrap gap-2';
     const edit = button('Editar', () => openExisting('form', exercicio.id, edit), true);
     const change = button(exercicio.ativo ? 'Desativar' : 'Ativar', () => openExisting('status', exercicio.id, change), true);
     edit.setAttribute('aria-label', `Editar exercício ${exercicio.nome}`);
     change.setAttribute('aria-label', `${exercicio.ativo ? 'Desativar' : 'Ativar'} exercício ${exercicio.nome}`);
     group.append(edit, change);
-    actions.append(group);
-    tr.append(actions);
   }
   return tr;
 }
@@ -168,11 +186,13 @@ function render() {
   if (!ready) return;
   const visible = [...exercicios.values()].filter(matches);
   const rows = document.createDocumentFragment();
+  descriptionToggles = [];
   for (const exercicio of visible) rows.append(row(exercicio));
   element('exercicios-rows').replaceChildren(rows);
   element('exercicios-error').hidden = true;
   element('exercicios-state').hidden = visible.length !== 0;
   element('exercicios-table-container').hidden = visible.length === 0;
+  syncDescriptionToggles();
   const message = document.createElement('p');
   if (exercicios.size === 0) {
     message.textContent = 'Nenhum exercício cadastrado';
@@ -412,6 +432,10 @@ export function initExercicios(authContext) {
   dialog = null;
   if (!initialized) {
     initialized = true;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(syncDescriptionToggles, 150);
+    });
     const options = document.createDocumentFragment();
     for (const grupo of GRUPOS) {
       for (const target of ['filter', 'form']) {

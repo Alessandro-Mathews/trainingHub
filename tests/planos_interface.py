@@ -95,6 +95,9 @@ assert.deepEqual(api.parseJson('{"unrelated":1.5,"other":0,"flag":true,"text":"v
   {unrelated:1.5,other:0,flag:true,text:'valor_centavos:99'});
 
 class Element {
+  // TH-66: layout mínimo para o line-clamp de 2 linhas (20 px por linha, globalThis.layoutChars caracteres por linha).
+  get scrollHeight() { return Math.ceil(this.textContent.length / (globalThis.layoutChars || 1000)) * 20; }
+  get clientHeight() { return Math.min(Math.ceil(this.textContent.length / (globalThis.layoutChars || 1000)), 2) * 20; }
   constructor(tag, attrs = {}) {
     this.tagName = tag; this.attributes = {...attrs}; this.children = []; this.listeners = {};
     this.id = attrs.id || ''; this.value = attrs.value || ''; this.defaultValue = this.value;
@@ -230,8 +233,31 @@ function fill(kind,overrides={}){
     void e(`plano-${kind}-${field}`).fire('input');
   }
 }
-const actions=()=>e('planos-rows').querySelectorAll('button').filter(button=>button.getAttribute('aria-label'));
+const actions=()=>e('planos-rows').querySelectorAll('button').filter(button=>button.getAttribute('aria-label')&&
+  !String(button.className).includes('planos-description-toggle'));
 async function close(kind){await window.bootstrap.Modal.getInstance(e(`plano-${kind}-modal`)).hide();await tick();}
+
+// TH-66: "Ver mais" só para descrição truncada (medida após renderizar), com aria-expanded e rótulo com o nome do plano.
+{
+  globalThis.layoutChars=60;
+  await setup([plan({descricao:'Acesso livre à musculação e às aulas coletivas em todos os horários. '.repeat(6)}),
+    plan({id:'2',nome:'Diária',descricao:'Curta.'}),plan({id:'3',nome:'Sem texto',descricao:null})]);
+  const toggle=name=>e('planos-rows').children.find(row=>row.children[0].children[1].textContent===name)
+    .children[1].querySelectorAll('button')[0];
+  const long=toggle('Mensal');
+  assert.equal(long.hidden,false);assert.equal(long.textContent,'Ver mais');
+  assert.equal(long.getAttribute('aria-expanded'),'false');
+  assert.equal(long.getAttribute('aria-controls'),'plano-description-9223372036854775806');
+  assert.equal(long.getAttribute('aria-label'),'Ver mais: descrição do plano Mensal');
+  assert.equal(toggle('Diária').hidden,true,'Short descriptions show no control');
+  assert.equal(toggle('Sem texto'),undefined,'No description, no control');
+  await long.fire('click');
+  assert.equal(long.getAttribute('aria-expanded'),'true');assert.equal(long.textContent,'Ver menos');
+  assert.equal(long.getAttribute('aria-label'),'Ver menos: descrição do plano Mensal');
+  await long.fire('click');assert.equal(long.getAttribute('aria-expanded'),'false');assert.equal(long.textContent,'Ver mais');
+  assert.equal(actions().length,6,'Description toggles are not row actions');
+  globalThis.layoutChars=1000;
+}
 
 await setup([],false);
 let releaseList;

@@ -209,6 +209,7 @@ function row(rec) {
   tr.append(cell('Aluno', rec.aluno.nome));
   const status = cell('Status', STATUS.get(rec.status));
   status.children[1].className = `status-badge${rec.status === 'APROVADA' ? '' : ' inactive'}`;
+  status.children[1].setAttribute('data-status', rec.status); // TH-66: cor por situação
   tr.append(status, cell('Pontuação', String(rec.pontuacao)), cell('Criada em', formatDate(rec.criado_em)));
   const actions = cell('Ações', '');
   const label = rec.status === 'RASCUNHO' ? 'Revisar' : 'Ver';
@@ -653,6 +654,7 @@ function renderDetail() {
     element('recomendacao-motivo-alerta').hidden = true;
     text('recomendacao-titulo', 'Recomendação');
     text('recomendacao-status-badge', view.ready ? 'Indisponível' : 'Consultando');
+    element('recomendacao-status-badge').setAttribute('data-status', '');
     element('recomendacao-resumo').replaceChildren();
     element('recomendacao-itens').replaceChildren();
     element('recomendacao-aviso').hidden = true;
@@ -664,6 +666,7 @@ function renderDetail() {
   const editable = rec.status === 'RASCUNHO' && staff();
   text('recomendacao-titulo', `Recomendação #${rec.id} · ${rec.aluno.nome}`);
   text('recomendacao-status-badge', STATUS.get(rec.status));
+  element('recomendacao-status-badge').setAttribute('data-status', rec.status); // TH-66: cor por situação
   renderResumo(rec);
   text('recomendacao-aviso', rec.aviso);
   element('recomendacao-aviso').hidden = false;
