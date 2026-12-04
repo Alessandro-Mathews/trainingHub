@@ -97,7 +97,7 @@ function controls() {
   element('retry-exercicios').disabled = busy;
   element('create-exercicio').hidden = !manage;
   element('create-exercicio').disabled = !manage || blocked;
-  element('exercicios-actions-header').hidden = !manage;
+  element('exercicios-actions-header').hidden = false;
   if (element('exercicios-empty-create')) element('exercicios-empty-create').disabled = element('create-exercicio').disabled;
   for (const action of element('exercicios-rows').querySelectorAll('button')) {
     if (action.dataset.manage === 'true') action.disabled = blocked;
@@ -137,10 +137,7 @@ function cell(label, value) {
 
 function row(exercicio) {
   const tr = document.createElement('tr');
-  const name = cell('Nome', exercicio.nome);
-  // TH-67: execution video search, also for INSTRUTOR (read-only catalog).
-  name.append(videoLink(exercicio.nome, 'btn btn-link px-0 d-block exercicio-video'));
-  tr.append(name);
+  tr.append(cell('Nome', exercicio.nome));
   const description = cell('Descrição', exercicio.descricao || 'Sem descrição');
   const content = description.children[1];
   content.className = 'planos-description';
@@ -167,17 +164,20 @@ function row(exercicio) {
   badge.className = `status-badge${exercicio.ativo ? '' : ' inactive'}`;
   badge.textContent = exercicio.ativo ? 'Ativo' : 'Inativo';
   tr.append(description, cell('Grupo muscular', exercicio.grupo_muscular), status);
+  // TH-66: coluna Ações para todos os perfis. "▶ Vídeo" (TH-67, busca da execução) também para o
+  // INSTRUTOR, que só consulta o catálogo; Editar/Desativar só para quem gerencia.
+  const actions = cell('Ações', '');
+  const group = document.createElement('div');
+  group.className = 'd-flex flex-wrap gap-2';
+  group.append(videoLink(exercicio.nome));
+  actions.append(group);
+  tr.append(actions);
   if (canManage()) {
-    const actions = cell('Ações', '');
-    const group = document.createElement('div');
-    group.className = 'd-flex flex-wrap gap-2';
     const edit = button('Editar', () => openExisting('form', exercicio.id, edit), true);
     const change = button(exercicio.ativo ? 'Desativar' : 'Ativar', () => openExisting('status', exercicio.id, change), true);
     edit.setAttribute('aria-label', `Editar exercício ${exercicio.nome}`);
     change.setAttribute('aria-label', `${exercicio.ativo ? 'Desativar' : 'Ativar'} exercício ${exercicio.nome}`);
     group.append(edit, change);
-    actions.append(group);
-    tr.append(actions);
   }
   return tr;
 }

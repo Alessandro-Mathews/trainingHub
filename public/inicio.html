@@ -11,21 +11,43 @@
 </head>
 <body class="inicio-page">
   <header class="inicio-hero">
-    <div class="inicio-container">
-      <div class="inicio-brand">
-        <img src="/images/traininghub-logo.png" alt="" width="56" height="56">
-        <span>TrainingHub</span>
+    <div class="auth-floaters" aria-hidden="true"><svg class="auth-floater floater-1" viewBox="0 0 64 24" focusable="false"><rect x="2" y="6" width="6" height="12" rx="2"></rect><rect x="9" y="2" width="7" height="20" rx="2"></rect><rect x="16" y="10" width="32" height="4" rx="2"></rect><rect x="48" y="2" width="7" height="20" rx="2"></rect><rect x="56" y="6" width="6" height="12" rx="2"></rect></svg><svg class="auth-floater floater-2" viewBox="0 0 64 24" focusable="false"><rect x="2" y="6" width="6" height="12" rx="2"></rect><rect x="9" y="2" width="7" height="20" rx="2"></rect><rect x="16" y="10" width="32" height="4" rx="2"></rect><rect x="48" y="2" width="7" height="20" rx="2"></rect><rect x="56" y="6" width="6" height="12" rx="2"></rect></svg><svg class="auth-floater floater-3" viewBox="0 0 64 24" focusable="false"><rect x="2" y="6" width="6" height="12" rx="2"></rect><rect x="9" y="2" width="7" height="20" rx="2"></rect><rect x="16" y="10" width="32" height="4" rx="2"></rect><rect x="48" y="2" width="7" height="20" rx="2"></rect><rect x="56" y="6" width="6" height="12" rx="2"></rect></svg><svg class="auth-floater floater-4" viewBox="0 0 64 24" focusable="false"><rect x="2" y="6" width="6" height="12" rx="2"></rect><rect x="9" y="2" width="7" height="20" rx="2"></rect><rect x="16" y="10" width="32" height="4" rx="2"></rect><rect x="48" y="2" width="7" height="20" rx="2"></rect><rect x="56" y="6" width="6" height="12" rx="2"></rect></svg></div>
+    <div class="inicio-container inicio-hero-grid">
+      <div class="inicio-hero-text">
+        <div class="inicio-brand">
+          <img src="/images/traininghub-logo.png" alt="" width="56" height="56">
+          <span>TrainingHub</span>
+        </div>
+        <p class="eyebrow">GESTÃO DE ACADEMIAS</p>
+        <h1>Sua evolução em um só lugar</h1>
+        <p class="inicio-lead">Alunos, instrutores, planos, matrículas e treinos da academia em um único sistema, com treinos recomendados automaticamente e revisados pelo instrutor.</p>
+        <a class="btn btn-primary inicio-cta" href="/">Entrar</a>
       </div>
-      <p class="eyebrow">GESTÃO DE ACADEMIAS</p>
-      <h1>Sua evolução em um só lugar</h1>
-      <p class="inicio-lead">Alunos, instrutores, planos, matrículas e treinos da academia em um único sistema, com treinos recomendados automaticamente e revisados pelo instrutor.</p>
-      <a class="btn btn-primary inicio-cta" href="/">Entrar</a>
+      <div class="inicio-phone" role="img" aria-label="Ilustração: o Meu treino do aluno no celular, com o dia escolhido, um exercício feito e o cronômetro de descanso.">
+        <div class="inicio-phone-screen" aria-hidden="true">
+          <div class="inicio-phone-notch"></div>
+          <p class="inicio-phone-title">Meu treino</p>
+          <div class="inicio-phone-chips"><span class="is-on">Dia 1</span><span>Dia 2</span><span>Dia 3</span></div>
+          <p class="inicio-phone-progress">1 de 3 exercícios do Dia 1 feitos hoje.</p>
+          <div class="inicio-phone-card is-done"><strong>Supino reto</strong><small>4 × 10 · 60 s</small><span class="inicio-phone-btn is-done">Feito ✓</span></div>
+          <div class="inicio-phone-card"><strong>Crucifixo inclinado</strong><small>3 × 12 · 45 s</small><span class="inicio-phone-btn">Marcar como feito</span></div>
+          <div class="inicio-phone-timer"><span class="inicio-phone-ring"></span><span><small>Descanso</small><strong>00:42</strong></span></div>
+        </div>
+      </div>
     </div>
   </header>
   <main class="inicio-container">
     <section class="inicio-section" aria-labelledby="inicio-problema">
       <h2 id="inicio-problema">O problema</h2>
       <p>Em muitas academias, fichas de treino em papel, planilhas e mensagens soltas convivem com o controle de matrículas. O aluno não sabe qual é o treino atual, o instrutor monta cada ficha do zero e a gestão não enxerga quem está ativo em cada plano.</p>
+    </section>
+    <section class="inicio-section inicio-numeros" aria-label="O TrainingHub em números">
+      <ul class="inicio-stats">
+        <li><strong>4</strong><span>perfis de acesso</span></li>
+        <li><strong>11</strong><span>grupos musculares no catálogo</span></li>
+        <li><strong>1 a 6</strong><span>dias por semana na recomendação</span></li>
+        <li><strong>100%</strong><span>dos dados separados por academia</span></li>
+      </ul>
     </section>
     <section class="inicio-section" aria-labelledby="inicio-recursos">
       <h2 id="inicio-recursos">Recursos</h2>
@@ -41,6 +63,14 @@
       <p>O instrutor escolhe o aluno, os dias por semana e os exercícios por dia. O motor, escrito em C++, descarta os grupos musculares com restrição ativa do aluno, avalia as formas de dividir os grupos entre os dias e pontua cada uma por cobertura, equilíbrio, sinergia e recuperação.</p>
       <p>O resultado vira um rascunho. O instrutor ajusta, aprova ou rejeita; só a aprovação cria o treino e o atribui ao aluno.</p>
     </section>
+    <section class="inicio-section" aria-labelledby="inicio-passos">
+      <h2 id="inicio-passos">Como funciona a recomendação</h2>
+      <ol class="inicio-steps">
+        <li class="panel"><span class="inicio-step-num" aria-hidden="true">1</span><h3>O instrutor pede</h3><p>Escolhe o aluno, os dias por semana e quantos exercícios por dia.</p></li>
+        <li class="panel"><span class="inicio-step-num" aria-hidden="true">2</span><h3>O motor monta</h3><p>Descarta os grupos com restrição ativa, divide os grupos entre os dias e escolhe a melhor combinação.</p></li>
+        <li class="panel"><span class="inicio-step-num" aria-hidden="true">3</span><h3>O instrutor aprova</h3><p>Revisa e ajusta o rascunho; ao aprovar, o treino vai direto para o celular do aluno.</p></li>
+      </ol>
+    </section>
     <section class="inicio-section" aria-labelledby="inicio-perfis">
       <h2 id="inicio-perfis">Perfis</h2>
       <ul class="inicio-grid">
@@ -50,9 +80,11 @@
         <li class="panel"><h3>Aluno</h3><p>Consulta as próprias matrículas e o treino atual.</p></li>
       </ul>
     </section>
-    <section class="inicio-section inicio-final">
-      <p>Cada academia vê apenas os próprios dados, e cada perfil, apenas o que lhe cabe.</p>
-      <a class="btn btn-primary inicio-cta" href="/">Entrar no TrainingHub</a>
+    <section class="inicio-section inicio-final" aria-labelledby="inicio-cta-title">
+      <div class="inicio-cta-band">
+        <div><h2 id="inicio-cta-title">Pronto para começar?</h2><p>Cada academia vê apenas os próprios dados, e cada perfil, apenas o que lhe cabe.</p></div>
+        <a class="btn btn-primary inicio-cta" href="/">Entrar no TrainingHub</a>
+      </div>
     </section>
   </main>
   <footer class="inicio-container content-footer"><span>TrainingHub</span><span>Sua evolução em um só lugar</span></footer>

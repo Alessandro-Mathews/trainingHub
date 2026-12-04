@@ -96,8 +96,8 @@ assert.match(cards()[0].textContent,/Grupo muscularPeitoral/);assert.match(cards
 assert.match(cards()[0].textContent,/Descanso60 s/);assert.match(cards()[0].textContent,/1º de 1/);
 assert.equal(e('meu-treino-count').textContent,'1 exercício');
 assert.equal(cards()[0].querySelectorAll('select, form').length,0);
-assert.deepEqual(cards()[0].querySelectorAll('input').map(node=>node.type),['checkbox']);
-assert.deepEqual(cards()[0].querySelectorAll('button').map(node=>node.textContent),['Iniciar descanso']);
+assert.deepEqual(cards()[0].querySelectorAll('input').length,0,'TH-66: no checkbox; "Marcar como feito" is a button');
+assert.deepEqual(cards()[0].querySelectorAll('button').map(node=>node.textContent),['Iniciar descanso','Concluir série 1 de 4','Marcar como feito']);
 assert.equal(e('meu-treino-panel').getAttribute('aria-busy'),'false');
 // No internal IDs (treino, item, exercicio) appear anywhere in the area.
 assert(!/\b(31|91|71)\b/.test(e('meu-treino').textContent));
@@ -117,9 +117,10 @@ await setup({treino:treino({exercicios:[item({id:'95',nome:'D2-1',ordem:'201'}),
 assert.deepEqual(dayHeadings().map(node=>node.textContent),['Dia 1','Dia 2','Dia 3']);
 assert.equal(lists().length,3);
 assert.deepEqual(lists().map(list=>list.querySelectorAll('h4').map(node=>node.textContent)),[['D1-1','D1-2'],['D2-1','D2-2'],['D3-1']]);
-// TH-66: the rest button carries a decorative clock icon; the position badges are the other spans.
+// TH-66: decorative icons (clock on the rest button, play on "Vídeo", check on "Marcar como feito"); the position badges are the other spans.
 const icons=lists()[1].querySelectorAll('span').filter(node=>node.getAttribute('aria-hidden')==='true');
-assert(icons.length>0);assert(icons.every(node=>node.className==='th-icon icon-relogio'&&node.textContent===''));
+assert(icons.length>0);assert(icons.every(node=>['th-icon icon-relogio','th-icon icon-play','th-icon icon-check'].includes(node.className)&&node.textContent===''));
+assert(icons.some(node=>node.className==='th-icon icon-relogio'));
 assert.deepEqual(lists()[1].querySelectorAll('span').filter(node=>node.getAttribute('aria-hidden')!=='true').map(node=>node.textContent),['1º de 2','2º de 2']);
 assert.equal(lists()[0].getAttribute('aria-label'),'Exercícios do dia 1');
 // One ordem below 101 turns the whole treino into a simple list.
@@ -236,7 +237,7 @@ function supported(){vibrations=[];beeps=[];audioContexts=0;setNavigator({vibrat
 const timerBox=()=>e('descanso-timer'),display=()=>e('descanso-timer-display').textContent;
 const status=()=>e('descanso-timer-status').textContent,alertText=()=>e('descanso-timer-alert').textContent;
 const toggle=()=>e('descanso-timer-toggle');
-const startButtons=()=>cards().map(card=>card.querySelectorAll('button')[0]??null);
+const startButtons=()=>cards().map(card=>card.querySelectorAll('button').find(node=>String(node.className).includes('meu-treino-descanso'))??null);
 supported();
 await setup({treino:treino({exercicios:[item({descanso_segundos:'90'}),item({id:'92',nome:'Remada',ordem:'2',descanso_segundos:'45'}),
   item({id:'93',nome:'Prancha',ordem:'3',descanso_segundos:'0'}),item({id:'94',nome:'Rosca',ordem:'4',descanso_segundos:null})]})});
@@ -279,12 +280,14 @@ assert.equal(display(),'01:30');assert.equal(document.activeElement,toggle());as
 assert.equal(status(),'Descanso reiniciado: 1 minuto e 30 segundos.');assert.equal(audioContexts,1);
 // Reaching zero: visual notice, one vibration, one beep, interval stopped.
 advance(89000);assert.equal(display(),'00:01');assert.equal(e('descanso-timer-ring').getAttribute('stroke-dashoffset'),'98.9');assert.equal(alertText(),'');assert.deepEqual(vibrations,[]);
+// TH-66: tique curto (660 Hz) em cada um dos 3 últimos segundos, uma vez por segundo.
+assert.deepEqual(beeps,[660,660,660]);
 advance(1000);
 assert.equal(display(),'00:00');assert.equal(alertText(),'Descanso concluído: Supino reto. Hora da próxima série.');
 assert.equal(e('descanso-timer-ring').getAttribute('stroke-dashoffset'),'100');
-assert.deepEqual(vibrations,[200]);assert.deepEqual(beeps,[880]);assert.equal(clock.intervals.size,0);
+assert.deepEqual(vibrations,[200]);assert.deepEqual(beeps,[660,660,660,880]);assert.equal(clock.intervals.size,0);
 assert.equal(toggle().textContent,'Repetir descanso');assert.equal(timerBox().hidden,false);
-advance(5000);assert.deepEqual(vibrations,[200]);assert.deepEqual(beeps,[880]);
+advance(5000);assert.deepEqual(vibrations,[200]);assert.deepEqual(beeps,[660,660,660,880]);
 // Main button after zero repeats the rest.
 await toggle().fire('click');assert.equal(display(),'01:30');assert.equal(alertText(),'');assert.equal(clock.intervals.size,1);
 // Pausing exactly at the end finishes instead of freezing at 00:00.
@@ -382,7 +385,9 @@ const setStorage=value=>Object.defineProperty(globalThis,'localStorage',{value,c
 const day=module.hoje();assert.match(day,/^\d{4}-\d{2}-\d{2}$/);
 assert.equal(module.hoje(new Date(2026,11,3,23,59)),'2026-12-03');
 const key=module.checklistKey('103','31');assert.equal(key,`traininghub:meu-treino:103:31:${day}`);
-const boxes=()=>cards().map(card=>card.querySelectorAll('input')[0]);
+// TH-66: "Marcar como feito" is a toggle button (aria-pressed) instead of a checkbox.
+const boxes=()=>cards().map(card=>card.querySelectorAll('button').find(node=>node.dataset.item));
+const pressed=box=>box.getAttribute('aria-pressed')==='true';
 const progress=()=>e('meu-treino-progresso').textContent;
 const twoItems={treino:treino({exercicios:[item(),item({id:'92',nome:'Remada',ordem:'2'})]})};
 let store=new FakeStorage({'traininghub:meu-treino:103:31:2000-01-01':'{"feitos":["91"],"concluido":true}',
@@ -392,26 +397,33 @@ await setup(twoItems);
 assert.equal(e('meu-treino-checklist').hidden,false);assert.equal(progress(),'0 de 2 exercícios feitos hoje.');
 assert.equal(e('meu-treino-concluir').textContent,'Concluir treino do dia');
 assert.match(e('meu-treino-armazenamento').textContent,/salvo neste dispositivo/);
-assert.deepEqual(boxes().map(box=>[box.checked,box.disabled]),[[false,false],[false,false]]);
+assert.deepEqual(boxes().map(box=>[pressed(box),box.disabled]),[[false,false],[false,false]]);
+assert.deepEqual(boxes().map(box=>box.textContent),['Marcar como feito','Marcar como feito']);
+assert.equal(boxes()[0].getAttribute('aria-describedby'),'meu-treino-item-91');assert.equal(e('meu-treino-item-91').textContent,'Supino reto');
 // A previous day of the same user is discarded; another user's data is untouched.
 assert.equal(store.getItem('traininghub:meu-treino:103:31:2000-01-01'),null);
 assert.notEqual(store.getItem('traininghub:meu-treino:999:31:2000-01-01'),null);
-boxes()[0].checked=true;await boxes()[0].fire('change');
+await boxes()[0].fire('click');
 assert.equal(progress(),'1 de 2 exercícios feitos hoje.');assert.deepEqual(JSON.parse(store.getItem(key)),{feitos:['91'],concluido:false});
+assert.equal(pressed(boxes()[0]),true);assert.equal(boxes()[0].textContent,'Feito ✓');
+await boxes()[0].fire('click');assert.equal(progress(),'0 de 2 exercícios feitos hoje.');await boxes()[0].fire('click');
+assert.equal(e('meu-treino-celebracao').hidden,true);
 await e('meu-treino-concluir').fire('click');
 assert.equal(progress(),'Treino do dia concluído: 1 de 2 exercícios marcados.');assert.equal(e('meu-treino-concluir').textContent,'Reabrir treino do dia');
+assert.equal(e('meu-treino-celebracao').hidden,false,'Celebration on completion');assert.equal(e('meu-treino-celebracao').getAttribute('aria-hidden'),'true');
+assert.match(e('meu-treino-celebracao').textContent,/Treino do dia concluído!/);assert.equal(e('meu-treino-dias').hidden,true,'Simple list: no day chips');
 assert.deepEqual(boxes().map(box=>box.disabled),[true,true]);assert.equal(document.activeElement,e('meu-treino-progresso'));
 assert.equal(calls.length,1,'Checklist never calls the server');
 // Same day, new visit: state restored from this device; unknown or invalid IDs ignored.
 store.setItem(key,'{"feitos":["91","555",7],"concluido":true}');
-await setup(twoItems);assert.deepEqual(boxes().map(box=>[box.checked,box.disabled]),[[true,true],[false,true]]);
+await setup(twoItems);assert.deepEqual(boxes().map(box=>[pressed(box),box.disabled]),[[true,true],[false,true]]);
 assert.equal(progress(),'Treino do dia concluído: 1 de 2 exercícios marcados.');
 await e('meu-treino-concluir').fire('click');assert.equal(boxes()[1].disabled,false);
 // Another treino or user has its own key.
 await setup({treino:treino({id:'32'})});assert.equal(progress(),'0 de 1 exercício feito hoje.');
 // Page open past midnight: the next action starts the new day empty.
 await setup(twoItems);const realNow=Date.now;Date.now=()=>realNow()+86400000;
-boxes()[1].checked=true;await boxes()[1].fire('change');
+await boxes()[1].fire('click');
 assert.equal(progress(),'1 de 2 exercícios feitos hoje.');
 assert.deepEqual(JSON.parse(store.getItem(module.checklistKey('103','31',module.hoje()))),{feitos:['92'],concluido:false});
 Date.now=realNow;
@@ -419,26 +431,125 @@ Date.now=realNow;
 for(const broken of [undefined,{get length(){throw new Error('denied');},getItem(){throw new Error('denied');},setItem(){throw new Error('denied');}},
   Object.assign(new FakeStorage(),{setItem(){throw new Error('QuotaExceededError');}})]){
   setStorage(broken);await setup(twoItems);
-  boxes()[0].checked=true;await boxes()[0].fire('change');assert.equal(progress(),'1 de 2 exercícios feitos hoje.');
+  await boxes()[0].fire('click');assert.equal(progress(),'1 de 2 exercícios feitos hoje.');
   assert.match(e('meu-treino-armazenamento').textContent,/vale só enquanto esta página estiver aberta/);
 }
 // Corrupted entry: ignored on read, overwritten by the next valid save.
 setStorage(store=new FakeStorage({[key]:'{bad'}));await setup(twoItems);
 assert.match(e('meu-treino-armazenamento').textContent,/vale só enquanto/);
-boxes()[0].checked=true;await boxes()[0].fire('change');assert.match(e('meu-treino-armazenamento').textContent,/salvo neste dispositivo/);
+await boxes()[0].fire('click');assert.match(e('meu-treino-armazenamento').textContent,/salvo neste dispositivo/);
 assert.deepEqual(JSON.parse(store.getItem(key)),{feitos:['91'],concluido:false});
 // Empty treino and no treino: no checklist. The rest timer keeps working with the checklist.
 setStorage(new FakeStorage());
 await setup({treino:treino({exercicios:[]})});assert.equal(e('meu-treino-checklist').hidden,true);
 await setup({treino:null});assert.equal(e('meu-treino-checklist').hidden,true);
-await setup(twoItems);await startButtons()[0].fire('click');boxes()[0].checked=true;await boxes()[0].fire('change');
+await setup(twoItems);await startButtons()[0].fire('click');await boxes()[0].fire('click');
 assert.equal(timerBox().hidden,false);assert.equal(progress(),'1 de 2 exercícios feitos hoje.');module.leaveMeuTreino();
 assert.equal(e('meu-treino-checklist').hidden,true);
+// TH-66: contador de séries. "Concluir série" inicia o descanso com o rótulo da série; a última marca o
+// exercício como feito. Sem descanso, só conta. Desmarcar zera as séries; dia concluído desabilita.
+{
+  setStorage(store=new FakeStorage());
+  await setup({treino:treino({exercicios:[item({series:'2',descanso_segundos:'30'}),item({id:'92',nome:'Remada',ordem:'2',series:'1',descanso_segundos:null})]})});
+  const serieBtn=i=>cards()[i].querySelectorAll('button').find(node=>String(node.className).includes('meu-treino-serie'));
+  assert.equal(serieBtn(0).textContent,'Concluir série 1 de 2');assert.equal(serieBtn(0).type,'button');
+  await serieBtn(0).fire('click');
+  assert.equal(timerBox().hidden,false);assert.equal(display(),'00:30');
+  assert.equal(e('descanso-timer-serie').textContent,'Série 1 de 2 concluída · próxima: 2');
+  assert.equal(status(),'Série 1 de 2 concluída · próxima: 2. Descanso de 30 segundos iniciado: Supino reto.');
+  assert.equal(serieBtn(0).getAttribute('aria-describedby'),'meu-treino-item-91');
+  assert.equal(serieBtn(0).textContent,'Concluir série 2 de 2');assert.equal(pressed(boxes()[0]),false);
+  assert.equal(progress(),'0 de 2 exercícios feitos hoje.');
+  await serieBtn(0).fire('click');
+  assert.equal(e('descanso-timer-serie').textContent,'Série 2 de 2 concluída · exercício feito');
+  assert.equal(pressed(boxes()[0]),true);assert.equal(serieBtn(0).textContent,'2 de 2 séries');assert.equal(serieBtn(0).disabled,true);
+  assert.equal(progress(),'1 de 2 exercícios feitos hoje.');
+  // The series button is now disabled: closing the timer returns focus to "Feito ✓" of the same card.
+  await e('descanso-timer-close').fire('click');assert.equal(document.activeElement,boxes()[0]);
+  // Unmarking restarts the count.
+  await boxes()[0].fire('click');assert.equal(serieBtn(0).textContent,'Concluir série 1 de 2');assert.equal(serieBtn(0).disabled,false);
+  // Marking done directly counts every series; unmarking goes back to the first.
+  await boxes()[0].fire('click');assert.equal(serieBtn(0).textContent,'2 de 2 séries');assert.equal(serieBtn(0).disabled,true);
+  await boxes()[0].fire('click');assert.equal(serieBtn(0).textContent,'Concluir série 1 de 2');
+  // Without rest: marks done, leaves the timer alone and moves focus to "Feito ✓".
+  await e('descanso-timer-close').fire('click');
+  await serieBtn(1).fire('click');assert.equal(timerBox().hidden,true);assert.equal(pressed(boxes()[1]),true);
+  assert.equal(document.activeElement,boxes()[1]);
+  // Page open past midnight: yesterday's series do not count today.
+  {
+    await setup({treino:treino({exercicios:[item({series:'2',descanso_segundos:null})]})});
+    await serieBtn(0).fire('click');assert.equal(serieBtn(0).textContent,'Concluir série 2 de 2');
+    const realNow=Date.now;Date.now=()=>realNow()+86400000;
+    await serieBtn(0).fire('click');assert.equal(pressed(boxes()[0]),false,'One series today is not the whole exercise');
+    assert.equal(serieBtn(0).textContent,'Concluir série 2 de 2');Date.now=realNow;
+    await setup({treino:treino({exercicios:[item({series:'2',descanso_segundos:'30'}),item({id:'92',nome:'Remada',ordem:'2',series:'1',descanso_segundos:null})]})});
+    await serieBtn(1).fire('click');
+  }
+  // Concluded day: the series buttons are locked.
+  await e('meu-treino-concluir').fire('click');assert.deepEqual([0,1].map(i=>serieBtn(i).disabled),[true,true]);
+  assert.equal(calls.length,1,'Series never call the server');module.leaveMeuTreino();
+}
+// TH-66: treino dividido por dias. Progresso, checklist e "Concluir" valem só para o dia escolhido
+// (chips "Dia 1 · Dia 2 · Dia 3"); os outros dias ficam recolhidos. Padrão: dia seguinte ao último concluído.
+{
+  setStorage(store=new FakeStorage());
+  const split={treino:treino({exercicios:[item({id:'93',nome:'D1-1',ordem:'101'}),item({id:'94',nome:'D1-2',ordem:'102'}),
+    item({id:'95',nome:'D2-1',ordem:'201'}),item({id:'96',nome:'D3-1',ordem:'301'}),item({id:'97',nome:'D3-2',ordem:'302'})]})};
+  const chips=()=>e('meu-treino-dias').querySelectorAll('button');
+  const chipState=()=>chips().map(chip=>[chip.textContent,chip.getAttribute('aria-pressed')]);
+  const days=()=>e('meu-treino-exercicios').querySelectorAll('div').filter(node=>node.dataset.dia!==undefined);
+  const dayList=dia=>days().find(node=>node.dataset.dia===dia).querySelectorAll('ul')[0];
+  const dayToggle=dia=>days().find(node=>node.dataset.dia===dia).querySelectorAll('button').find(node=>node.dataset.action==='dia-toggle');
+  const byId=id=>boxes()[cards().findIndex(card=>card.querySelectorAll('h4')[0].textContent===id)];
+  await setup(split);
+  assert.equal(e('meu-treino-dias').hidden,false);assert.equal(e('meu-treino-dias').getAttribute('role'),'group');
+  assert.deepEqual(chipState(),[['Dia 1','true'],['Dia 2','false'],['Dia 3','false']]);
+  assert.equal(progress(),'0 de 2 exercícios do Dia 1 feitos hoje.','Counts only the chosen day');
+  assert.deepEqual([dayList('1').hidden,dayList('2').hidden,dayList('3').hidden],[false,true,true],'Other days collapsed');
+  assert.deepEqual([dayToggle('1').hidden,dayToggle('2').hidden],[true,false]);
+  assert.equal(dayToggle('2').getAttribute('aria-controls'),dayList('2').id);
+  assert.equal(dayToggle('2').getAttribute('aria-label'),'Mostrar exercícios do Dia 2');
+  assert.deepEqual(boxes().map(box=>box.disabled),[false,false,true,true,true],'Only the chosen day can be marked');
+  // Expandir um dia recolhido só mostra; não muda o dia escolhido.
+  await dayToggle('3').fire('click');assert.equal(dayList('3').hidden,false);assert.equal(dayToggle('3').getAttribute('aria-expanded'),'true');
+  assert.equal(dayToggle('3').textContent,'Ocultar exercícios');assert.equal(dayToggle('3').getAttribute('aria-label'),'Ocultar exercícios do Dia 3');assert.equal(chipState()[0][1],'true');
+  await byId('D1-1').fire('click');assert.equal(progress(),'1 de 2 exercícios do Dia 1 feitos hoje.');
+  const dia1=module.checklistKey('103','31',module.hoje(),'1');assert.equal(dia1,`traininghub:meu-treino:103:31:dia1:${module.hoje()}`);
+  assert.deepEqual(JSON.parse(store.getItem(dia1)),{feitos:['93'],concluido:false});
+  // Trocar o dia: contador e checklist do novo dia; o anterior continua salvo.
+  await chips()[1].fire('click');
+  assert.deepEqual(chipState().map(([,on])=>on),['false','true','false']);assert.equal(progress(),'0 de 1 exercício do Dia 2 feito hoje.');
+  assert.deepEqual(boxes().map(box=>box.disabled),[true,true,false,true,true]);assert.equal(dayList('2').hidden,false);assert.equal(dayList('1').hidden,true);
+  assert.equal(pressed(byId('D1-1')),false,'Other days show no done state');
+  assert.deepEqual(JSON.parse(store.getItem(module.diaKey('103','31'))),{escolhido:'2',data:module.hoje()});
+  await chips()[0].fire('click');assert.equal(progress(),'1 de 2 exercícios do Dia 1 feitos hoje.');assert.equal(pressed(byId('D1-1')),true);
+  // Mesmo dia, nova visita: volta ao dia escolhido. Concluir o Dia 1 guarda o último concluído.
+  await chips()[1].fire('click');await setup(split);assert.equal(chipState()[1][1],'true');
+  await chips()[0].fire('click');await e('meu-treino-concluir').fire('click');
+  assert.equal(progress(),'Dia 1 concluído: 1 de 2 exercícios marcados.');assert.equal(e('meu-treino-celebracao').hidden,false);
+  assert.equal(JSON.parse(store.getItem(module.diaKey('103','31'))).ultimoConcluido,'1');
+  await setup(split);assert.equal(chipState()[0][1],'true','Same day: back to the concluded day');assert.equal(progress(),'Dia 1 concluído: 1 de 2 exercícios marcados.');
+  // Outro dia do calendário: padrão é o dia seguinte ao último concluído; depois do último dia, volta ao Dia 1.
+  const realNow=Date.now;Date.now=()=>realNow()+86400000;
+  await setup(split);assert.equal(chipState()[1][1],'true');assert.equal(progress(),'0 de 1 exercício do Dia 2 feito hoje.');
+  Date.now=realNow;
+  assert.equal(module.diaPadrao(['1','2','3'],{ultimoConcluido:'3',data:'2000-01-01',escolhido:'3'},'2000-01-02'),'1');
+  assert.equal(module.diaPadrao(['1','2','3'],{},'2000-01-02'),'1');
+  assert.equal(module.diaPadrao(['1','2','3'],{ultimoConcluido:'9'},'2000-01-02'),'1','Unknown day falls back to the first');
+  assert.equal(module.diaPadrao(['1','2'],{escolhido:'2',data:'2000-01-02',ultimoConcluido:'2'},'2000-01-02'),'2');
+  assert.equal(module.diaPadrao([],{}),null);
+  // Preferência corrompida: ignorada.
+  store.setItem(module.diaKey('103','31'),'{bad');await setup(split);assert.equal(chipState()[0][1],'true');
+  // Lista simples: sem chips, conta todos.
+  await setup(twoItems);assert.equal(e('meu-treino-dias').hidden,true);assert.equal(progress(),'0 de 2 exercícios feitos hoje.');
+  module.leaveMeuTreino();
+}
 // "Ver execução": YouTube search in a new tab without opener or referrer.
 await setup(twoItems);
 assert.deepEqual(cards().map(card=>card.querySelectorAll('a').map(link=>[link.textContent,link.getAttribute('href'),link.getAttribute('target'),link.getAttribute('rel')])),
-  [[['Ver execução','https://www.youtube.com/results?search_query=Supino%20reto%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer']],
-   [['Ver execução','https://www.youtube.com/results?search_query=Remada%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer']]]);
+  [[['Vídeo','https://www.youtube.com/results?search_query=Supino%20reto%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer']],
+   [['Vídeo','https://www.youtube.com/results?search_query=Remada%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer']]]);
+assert.match(cards()[0].querySelectorAll('a')[0].getAttribute('aria-label'),/^Vídeo: ver execução de Supino reto no YouTube/);
 module.leaveMeuTreino();
 if(nativeStorage)Object.defineProperty(globalThis,'localStorage',nativeStorage);else delete globalThis.localStorage;
 

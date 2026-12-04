@@ -207,14 +207,14 @@ assert.equal(e('exercicios-group-filter').children.filter(node=>node.tagName==='
 assert.match(rows()[2].textContent,/Inativo/);
 assert.equal(e('create-exercicio').hidden,false);assert.equal(e('create-exercicio').disabled,false);
 assert.equal(e('exercicios-actions-header').hidden,false);assert.equal(manageButtons().length,6);
-// TH-67: "Ver execução" in the name cell (YouTube search, new tab, no opener/referrer), also for INSTRUTOR.
+// TH-67/TH-66: "▶ Vídeo" in the Ações column (YouTube search, new tab, no opener/referrer), also for INSTRUTOR.
 for(const actor of [admin,{...admin,role:'INSTRUTOR'}]){
   await setup(catalog(),actor);
-  assert.deepEqual(rows().map(row=>row.children[0].querySelectorAll('a').map(link=>[link.textContent,link.getAttribute('href'),
+  assert.deepEqual(rows().map(row=>row.children[4].querySelectorAll('a').map(link=>[link.textContent,link.getAttribute('href'),
     link.getAttribute('target'),link.getAttribute('rel')])[0]),
-    [['Ver execução','https://www.youtube.com/results?search_query=Supino%20Inclinado%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer'],
-     ['Ver execução','https://www.youtube.com/results?search_query=Abd%C3%B4men%20Crunch%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer'],
-     ['Ver execução','https://www.youtube.com/results?search_query=Remada%20Curvada%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer']]);
+    [['Vídeo','https://www.youtube.com/results?search_query=Supino%20Inclinado%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer'],
+     ['Vídeo','https://www.youtube.com/results?search_query=Abd%C3%B4men%20Crunch%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer'],
+     ['Vídeo','https://www.youtube.com/results?search_query=Remada%20Curvada%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer']]);
   assert(!calls.some(call=>call.url.includes('youtube')),'No request to YouTube');
 }
 await setup([]);
@@ -316,8 +316,8 @@ await tick();assert.equal(writes().length,2,'No automatic retry');
 // INSTRUTOR: list and filters without management controls.
 await setup(catalog(),{...admin,role:'INSTRUTOR'});
 assert.equal(rows().length,3);assert.equal(manageButtons().length,0);
-assert.equal(e('create-exercicio').hidden,true);assert.equal(e('exercicios-actions-header').hidden,true);
-assert(rows().every(row=>row.children.length===4));
+assert.equal(e('create-exercicio').hidden,true);assert.equal(e('exercicios-actions-header').hidden,false);
+assert(rows().every(row=>row.children.length===5));assert.equal(manageButtons().length,0,'INSTRUTOR: only the video link in Ações');
 await filter('exercicios-group-filter','Peitoral');assert.deepEqual(names(),['Supino Inclinado']);
 await e('create-exercicio').fire('click');assert.equal(window.bootstrap.Modal.getInstance(e('exercicio-form-modal')),undefined);
 await setup([],{...admin,role:'INSTRUTOR'});assert.equal(e('exercicios-empty-create'),null);

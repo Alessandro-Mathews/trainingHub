@@ -24,13 +24,15 @@ identidade da TH-21: cores, logo `public/images/traininghub-logo.png` e slogan
 | `public/js/app.js` | Menu por perfil (ver abaixo). `loadAcademias()` só para ADMIN. |
 | `public/js/recomendacoes.js`, `matriculas.js` | Uma linha cada: `setAttribute('data-status', ...)` no badge, só para a cor por situação. |
 | `public/js/minhas-matriculas.js` | Badge com `data-status` e, no card, cabeçalho e bloco de destaque (validade e dias restantes). Validação, requisição e campos do `dl` não mudaram. |
-| `public/js/exercicios.js` | "Ver mais"/"Ver menos" só quando a descrição está truncada (ver "Componentes"). |
-| `public/js/alunos.js` | Ações da linha: "Editar" + menu "⋯" (dropdown Bootstrap) com "Desativar/Ativar" e "Instrutor responsável". Handlers, `data-action`, `aria-label` e regras de bloqueio não mudaram. |
-| `public/js/meu-treino.js` | Ícone de relógio em "Iniciar descanso", botões −30 s / +30 s, anel de progresso, aviso âmbar nos últimos 10 s e "A seguir: …" no cronômetro da TH-65. A lógica de contagem, pausa, limites e anúncios não mudou. |
+| `public/js/exercicios.js` | "Ver mais"/"Ver menos" só quando a descrição está truncada (ver "Componentes"). O botão "▶ Vídeo" fica na coluna Ações, ao lado de Editar/Desativar; a coluna aparece para todos os perfis. |
+| `public/js/alunos.js` | Coluna "Instrutor" com o nome do instrutor atual (ou "Sem instrutor") e o botão "Vincular"/"Trocar", que abre o fluxo existente. Ações da linha: "Editar" + menu "⋯" (dropdown Bootstrap) só com "Desativar/Ativar". O fluxo do instrutor abre pelo botão da coluna (`data-action="responsavel"`, `aria-label` "Vincular/Trocar instrutor de …"), que recebe o foco ao fechar o modal. Os demais handlers, `data-action` e regras de bloqueio não mudaram. |
+| `public/js/meu-treino.js` | Ícone de relógio em "Iniciar descanso", botões −30 s / +30 s, anel de progresso, aviso âmbar nos últimos 10 s e "A seguir: …" no cronômetro da TH-65. Rodada final: progresso por dia, botão "Marcar como feito", celebração, contador de séries e tique sonoro (ver "Rodada final de ajustes"). A lógica de contagem, pausa, limites e anúncios da TH-65 não mudou. |
+| `public/js/api.js` | `videoLink()` gera o botão secundário "▶ Vídeo" (mesmo `aria-label` descritivo, abre o YouTube em nova aba). |
+| `public/inicio.html` | Hero com gradiente animado, halteres flutuando e um celular em CSS com o Meu treino; números em destaque; "Como funciona a recomendação" em 3 passos; faixa final com chamada para entrar. Continua sem `<script>`. |
 | `tests/interface_web.mjs` | Asserção do GESTOR sobre Academias ajustada (ver "Testes"). |
 | `tests/minhas_matriculas_interface.py` | Asserção de navegação do INSTRUTOR ajustada (ver "Testes"). |
 | `tests/dashboard_interface.py` | Novo (ver "Testes"). Registrado no `.github/workflows/ci.yml`, depois de `recomendacoes_interface.py`. |
-| `tests/exercicios_interface.py`, `alunos_interface.py`, `aluno_instrutor_interface.py`, `meu_treino_interface.py`, `planos_interface.py` | Casos novos e ajustes pontuais (ver "Testes"). |
+| `tests/exercicios_interface.py`, `alunos_interface.py`, `aluno_instrutor_interface.py`, `meu_treino_interface.py`, `planos_interface.py`, `recomendacoes_interface.py` | Casos novos e ajustes pontuais (ver "Testes"). |
 
 ## Menu por perfil
 
@@ -209,6 +211,59 @@ ficam desligadas com `prefers-reduced-motion` (as entradas com
   (azul-marinho sobre azul-marinho) e foi corrigido; os cards ganharam a faixa
   em gradiente.
 
+## Rodada final de ajustes
+
+- **Meu treino, progresso por dia (bug):** antes, o progresso somava os
+  exercícios de todos os dias. Num treino dividido por dias aparecem os chips
+  "Dia 1 · Dia 2 · Dia 3" (`aria-pressed`). O contador, os botões e
+  "Concluir treino do dia" valem só para o dia escolhido. Os outros dias ficam
+  recolhidos e esmaecidos, com "Mostrar exercícios". O dia padrão é o seguinte
+  ao último concluído neste dispositivo; no mesmo dia, continua o dia
+  concluído; sem histórico, é o Dia 1. Uma lista simples continua contando
+  todos os itens.
+  - Chaves no `localStorage`: `traininghub:meu-treino:{usuário}:{treino}:dia{N}:{AAAA-MM-DD}`
+    para o checklist do dia e `traininghub:meu-treino-dia:{usuário}:{treino}`
+    para a escolha. A lista simples mantém a chave anterior, sem `dia{N}`.
+- **"Marcar como feito":** botão grande (`aria-pressed`, `aria-describedby`
+  com o nome do exercício) no lugar da caixa de seleção. Marcado, vira
+  "Feito ✓" verde com uma animação curta, e o card fica com borda verde e
+  esmaecido. Ao concluir o dia, confetes em CSS (cerca de 2 s) e a faixa "Treino do
+  dia concluído!" (decorativa; o anúncio continua no texto de progresso).
+- **Séries:** cada card tem "Concluir série X de Y". O botão conta a série,
+  inicia o descanso (se houver) com o rótulo "Série 1 de 3 concluída ·
+  próxima: 2" e, na última série, marca o exercício como feito. Marcar como
+  feito direto conta todas as séries; desmarcar volta à primeira. A contagem
+  de séries vale só enquanto a página está aberta.
+- **Cronômetro:** anel com gradiente verde → verde-água (âmbar nos últimos
+  10 s), tique curto em cada um dos 3 últimos segundos (se o navegador tiver
+  Web Audio) e, até 991 px, painel maior na parte de baixo da tela.
+- **Alunos:** coluna "Instrutor" com o nome atual ou "Sem instrutor" e o botão
+  "Vincular"/"Trocar". No celular, a informação fica no card, com o rótulo
+  "Instrutor:". O menu "⋯" ficou só com "Desativar/Ativar".
+- **"▶ Vídeo":** botão secundário pequeno, com ícone de play, nas ações de
+  Exercícios e nos cards de Meu treino e Recomendações.
+- **`inicio.html`:** ver "Arquivos". Os cards entram ao rolar com
+  `animation-timeline: view()` dentro de `@supports`; sem suporte, aparecem
+  direto.
+- Todas as animações novas (confetes, "Feito ✓", gradiente, halteres, entrada
+  dos cards) ficam desligadas com `prefers-reduced-motion`.
+
+### Divergências com contratos existentes
+
+1. **Alunos sem N+1 (TH-31/TH-33):** não existe rota que devolva o instrutor
+   de vários alunos de uma vez, e o backend não fazia parte desta TH. A
+   listagem continua sem N+1: ela carrega primeiro, sem esperar os vínculos.
+   Depois, `GET /api/instrutores` e um `GET /api/alunos/{id}/instrutor` por
+   aluno (no máximo 4 ao mesmo tempo) preenchem a coluna, que mostra
+   "Consultando..." e, em caso de falha, "Indisponível" (ou "Nome
+   indisponível" se só a lista de instrutores falhar). Aluno recém-cadastrado
+   entra como "Sem instrutor", e o valor confirmado no modal atualiza a coluna.
+   Uma rota em lote fica como melhoria futura.
+2. **IntersectionObserver no `inicio.html`:** a TH-67 e o
+   `tests/interface_web.py` exigem a página sem `<script>`. A entrada dos cards
+   ao rolar usa CSS (`animation-timeline: view()`) em vez de
+   IntersectionObserver.
+
 ## Telas
 
 Cada tela foi capturada a 1440 px e a 375 px, em `docs/img/`.
@@ -221,10 +276,12 @@ Cada tela foi capturada a 1440 px e a 375 px, em `docs/img/`.
 | Instrutores | ![Instrutores](img/th66-instrutores-1440.png) | ![Instrutores no celular](img/th66-instrutores-375.png) |
 | Planos | ![Planos](img/th66-planos-1440.png) | ![Planos no celular](img/th66-planos-375.png) |
 | Matrículas | ![Matrículas](img/th66-matriculas-1440.png) | ![Matrículas no celular](img/th66-matriculas-375.png) |
-| Exercícios (INSTRUTOR) | ![Exercícios (INSTRUTOR)](img/th66-exercicios-1440.png) | ![Exercícios (INSTRUTOR) no celular](img/th66-exercicios-375.png) |
+| Exercícios (ADMIN) | ![Exercícios (ADMIN)](img/th66-exercicios-1440.png) | ![Exercícios (ADMIN) no celular](img/th66-exercicios-375.png) |
 | Treinos (INSTRUTOR) | ![Treinos (INSTRUTOR)](img/th66-treinos-1440.png) | ![Treinos (INSTRUTOR) no celular](img/th66-treinos-375.png) |
 | Recomendações (INSTRUTOR) | ![Recomendações (INSTRUTOR)](img/th66-recomendacoes-1440.png) | ![Recomendações (INSTRUTOR) no celular](img/th66-recomendacoes-375.png) |
-| Meu treino (ALUNO) | ![Meu treino (ALUNO)](img/th66-meu-treino-1440.png) | ![Meu treino (ALUNO) no celular](img/th66-meu-treino-375.png) |
+| Meu treino (ALUNO), Dia 1 escolhido | ![Meu treino (ALUNO)](img/th66-meu-treino-1440.png) | ![Meu treino (ALUNO) no celular](img/th66-meu-treino-375.png) |
+| Meu treino: série concluída e card feito | ![Card feito](img/th66-meu-treino-feito-1440.png) | ![Card feito no celular](img/th66-meu-treino-feito-375.png) |
+| Meu treino: dia concluído | ![Dia concluído](img/th66-meu-treino-concluido-1440.png) | ![Dia concluído no celular](img/th66-meu-treino-concluido-375.png) |
 | Minhas matrículas (ALUNO) | ![Minhas matrículas (ALUNO)](img/th66-minhas-matriculas-1440.png) | ![Minhas matrículas (ALUNO) no celular](img/th66-minhas-matriculas-375.png) |
 
 Capturas extras:
@@ -237,8 +294,9 @@ Capturas extras:
 | Revisão de recomendação (375 px) | ![Recomendação celular](img/th66-recomendacao-rascunho-375.png) |
 | Alunos com o menu "⋯" aberto (1440 px) | ![Menu de ações](img/th66-alunos-menu-1440.png) |
 | Alunos com o menu "⋯" aberto (375 px) | ![Menu de ações no celular](img/th66-alunos-menu-375.png) |
-| Cronômetro com −30 s / +30 s (1440 px) | ![Cronômetro](img/th66-meu-treino-descanso-1440.png) |
-| Cronômetro com −30 s / +30 s (375 px) | ![Cronômetro no celular](img/th66-meu-treino-descanso-375.png) |
+| Exercícios do INSTRUTOR, só com "▶ Vídeo" (1440 px) | ![Exercícios INSTRUTOR](img/th66-exercicios-instrutor-1440.png) |
+| Cronômetro após "Concluir série", com o rótulo da série (1440 px) | ![Cronômetro](img/th66-meu-treino-descanso-1440.png) |
+| Cronômetro após "Concluir série", painel maior (375 px) | ![Cronômetro no celular](img/th66-meu-treino-descanso-375.png) |
 | Cronômetro nos últimos 10 s, em âmbar (1440 px) | ![Cronômetro âmbar](img/th66-meu-treino-descanso-ambar-1440.png) |
 | Cronômetro nos últimos 10 s, em âmbar (375 px) | ![Cronômetro âmbar no celular](img/th66-meu-treino-descanso-ambar-375.png) |
 | Recomendação em rascunho com o modal de ajuste aberto (1440 px) | ![Modal de ajuste](img/th66-recomendacoes-modal-1440.png) |
@@ -312,6 +370,33 @@ matriz de autorização:
    Duas mutações foram conferidas e são detectadas: total calculado depois do
    corte em 5 e `aria-live` sem ser desligado.
 
+8. Rodada final (o que mudou nas suítes):
+   - `tests/meu_treino_interface.py`: o card não tem mais `input`; os botões
+     são "Iniciar descanso", "Concluir série 1 de 4" e "Marcar como feito".
+     As marcações usam `click` e `aria-pressed` no lugar de `checked`/`change`.
+     "Ver execução" virou "Vídeo" (o `aria-label` mantém o prefixo). O tique
+     entra na lista de bipes: `[660, 660, 660, 880]`. Blocos novos:
+     - celebração na conclusão e `aria-describedby` do botão;
+     - treino por dias: chips, dias recolhidos, "Mostrar exercícios", chaves
+       por dia, troca de dia, dia padrão (mesmo dia e dia seguinte),
+       `diaPadrao()` com preferência corrompida e lista simples sem chips;
+     - séries: rótulo no cronômetro, última série marca feito, sem descanso
+       só conta, marcar/desmarcar direto, dia concluído trava os botões,
+       nenhuma chamada ao servidor.
+   - `tests/exercicios_interface.py`: o link de vídeo está na coluna Ações
+     (`children[4]`) com o texto "Vídeo"; para o INSTRUTOR a coluna aparece,
+     com 5 células e sem Editar/Desativar.
+   - `tests/recomendacoes_interface.py`: texto do link "Vídeo".
+   - `tests/alunos_interface.py`: botões da linha "Vincular", "Editar", "⋯",
+     "Desativar"; 6 colunas; o menu tem um `li`; `aria-label` "Vincular
+     instrutor de …".
+   - `tests/aluno_instrutor_interface.py`: o fluxo abre pelo botão da coluna
+     (antes, pelo item do menu). A asserção "listagem sem N+1" vale para as 3
+     primeiras chamadas; depois vêm `/api/instrutores` e um GET de vínculo por
+     aluno (6 chamadas no total), e as contagens seguintes foram deslocadas
+     em 3. A coluna mostra "Sem instrutor"/"Vincular" e, depois de salvar,
+     o nome/"Trocar".
+
 ## Validação local
 
 O build local está bloqueado; a validação usou o pacote final do CI
@@ -332,6 +417,11 @@ O build local está bloqueado; a validação usou o pacote final do CI
   sem o modal de ajuste, planos, meu treino com checklist, cronômetro normal e
   em âmbar, `inicio.html`) a 1440 e 375 px; sem rolagem horizontal, sem erro de
   JavaScript e sem resposta HTTP de erro.
+- Rodada final: 32/32 suítes do CI passando com o pacote final. Mais 17
+  capturas (Meu treino com dia escolhido, card feito, dia concluído e
+  cronômetro com séries; Alunos com a coluna Instrutor e o menu "⋯";
+  Exercícios de ADMIN e INSTRUTOR; `inicio.html`), também sem rolagem
+  horizontal e sem erro de JavaScript.
 - O banco `data/traininghub.db` não foi usado pelos testes nem pelas capturas.
 
 ## Revisão independente
@@ -348,6 +438,25 @@ Feita por um agente que não participou da implementação.
   4. a lógica nova do Dashboard estava sem teste (suíte criada).
 
   Re-verificação: **BLOCKER 0, IMPORTANT 0**.
+
+- Rodada final: a primeira passada apontou 2 IMPORTANT, ambos corrigidos e
+  cobertos por teste:
+  1. foco perdido depois da última série (o próprio botão de série fica
+     desabilitado): o foco vai para "Feito ✓" do mesmo card, e o cronômetro só
+     devolve o foco a um controle habilitado e visível;
+  2. aluno recém-cadastrado ficava com "Consultando..." na coluna Instrutor.
+
+  Também foram corrigidos 7 MINOR: contagem de séries na virada do dia,
+  `aria-label` "Mostrar exercícios do Dia N", `aria-describedby` no botão de
+  série, rótulo da série no anúncio do cronômetro, coluna sincronizada com o
+  modal, "Nome indisponível" e texto do doc. Re-verificação: **BLOCKER 0,
+  IMPORTANT 0**.
+
+  MINOR registrados, não corrigidos:
+  - reabrir o dia apaga o último dia concluído;
+  - "Feito ✓" troca o nome junto com `aria-pressed`;
+  - texto esmaecido por opacidade fica abaixo de 4,5:1;
+  - faltam alguns testes (401 ou refresh no meio do carregamento dos vínculos).
 
 Pontos conferidos: nenhum `innerHTML` novo; o INSTRUTOR só lê
 `/api/recomendacoes` (permitido pelo `AuthorizationService`); planos e
