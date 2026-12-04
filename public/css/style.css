@@ -410,6 +410,20 @@ textarea.form-control { min-height: 96px; }
 #matriculas .btn, [id^="matricula-"][id$="modal"] .btn { min-height: var(--th-control-height); }
 [id^="matricula-"][id$="modal"] .form-select { max-width: 100%; }
 #matriculas-uncertain, #matriculas-feedback, #matriculas-auxiliary-warning { overflow-wrap: anywhere; }
+/* TH-65: cronômetro de descanso do "Meu treino" (painel fixo no rodapé; cartão flutuante a partir de 992 px). */
+.meu-treino-descanso { margin-top: var(--th-space-4); width: 100%; }
+#meu-treino.has-descanso-timer { padding-bottom: 240px; }
+.descanso-timer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; display: grid; gap: var(--th-space-1); padding: var(--th-space-3) var(--th-space-4) calc(var(--th-space-3) + env(safe-area-inset-bottom)); background: var(--th-surface); border-top: 4px solid var(--th-accent); box-shadow: var(--th-shadow-lg); }
+.descanso-timer[hidden] { display: none; }
+.descanso-timer.is-finished { background: var(--th-success-bg); }
+.descanso-timer-heading { display: flex; align-items: baseline; gap: var(--th-space-2); min-width: 0; }
+.descanso-timer-heading h2 { margin: 0; font-size: var(--th-text-xs); font-weight: var(--th-weight-semibold); letter-spacing: .05em; color: var(--th-text-muted); text-transform: uppercase; }
+.descanso-timer-heading p { margin: 0; min-width: 0; font-size: var(--th-text-sm); font-weight: var(--th-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.descanso-timer-display { margin: 0; font-family: var(--th-font-display); font-size: 3rem; font-weight: var(--th-weight-bold); line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; color: var(--th-text); }
+.descanso-timer-alert { margin: 0; padding: 6px 10px; border-radius: var(--th-radius-sm); background: var(--th-accent); color: var(--th-navy-900); font-weight: var(--th-weight-bold); text-align: center; overflow-wrap: anywhere; }
+.descanso-timer-alert:empty { display: none; }
+.descanso-timer-actions { display: flex; gap: var(--th-space-2); }
+.descanso-timer-actions .btn { flex: 1 1 0; min-width: 0; min-height: var(--th-control-height); }
 
 /* ==========================================================================
    Cards: matrículas do aluno, Meu treino e Recomendações
@@ -466,6 +480,7 @@ textarea.form-control { min-height: 96px; }
   .sidebar { position: fixed; inset: 0 auto 0 0; width: var(--th-sidebar-width); height: 100dvh; }
   .sidebar .offcanvas-body { height: 100%; overflow-y: auto; }
   .workspace { margin-left: var(--th-sidebar-width); min-width: 0; }
+  .descanso-timer { left: auto; right: var(--th-space-6); bottom: var(--th-space-6); width: 360px; border: 1px solid var(--th-border); border-top: 4px solid var(--th-accent); border-radius: var(--th-radius-lg); padding: var(--th-space-4); }
 }
 @media (max-width: 1199.98px) {
   main { padding: var(--th-space-7); }

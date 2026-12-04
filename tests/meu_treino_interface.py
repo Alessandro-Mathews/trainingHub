@@ -95,7 +95,8 @@ assert.equal(cards().length,1);assert.match(cards()[0].textContent,/Supino reto/
 assert.match(cards()[0].textContent,/Grupo muscularPeitoral/);assert.match(cards()[0].textContent,/Séries × repetições4 × 10/);
 assert.match(cards()[0].textContent,/Descanso60 s/);assert.match(cards()[0].textContent,/1º de 1/);
 assert.equal(e('meu-treino-count').textContent,'1 exercício');
-assert.equal(cards()[0].querySelectorAll('button, input, select, form').length,0);
+assert.equal(cards()[0].querySelectorAll('input, select, form').length,0);
+assert.deepEqual(cards()[0].querySelectorAll('button').map(node=>node.textContent),['Iniciar descanso']);
 assert.equal(e('meu-treino-panel').getAttribute('aria-busy'),'false');
 // No internal IDs (treino, item, exercicio) appear anywhere in the area.
 assert(!/\b(31|91|71)\b/.test(e('meu-treino').textContent));
@@ -206,6 +207,112 @@ for(const [name,raw] of Object.entries(real)){
   if(name==='inactive'){assert.match(e('meu-treino-summary').textContent,/desativado pela academia/);
     assert.match(cards()[0].textContent,/Exercício desativado/);}
 }
+
+// 13. TH-65 rest timer, driven by a simulated clock (Date.now, setInterval) and feature doubles.
+const clock={now:1_000_000,intervals:new Map(),next:1};
+const nativeNow=Date.now,nativeSetInterval=globalThis.setInterval,nativeClearInterval=globalThis.clearInterval;
+const nativeNavigator=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+Date.now=()=>clock.now;
+globalThis.setInterval=(callback,ms)=>{assert.equal(ms,250);const id=clock.next++;clock.intervals.set(id,callback);return id;};
+globalThis.clearInterval=id=>{clock.intervals.delete(id);};
+const runIntervals=()=>{for(const callback of [...clock.intervals.values()])callback();};
+// Foreground: one tick every 250 ms. Background: the browser skips ticks, then one late tick.
+const advance=ms=>{const end=clock.now+ms;while(clock.now<end){clock.now=Math.min(end,clock.now+250);runIntervals();}};
+const jump=ms=>{clock.now+=ms;runIntervals();};
+const setNavigator=value=>Object.defineProperty(globalThis,'navigator',{value,configurable:true,writable:true});
+let vibrations,beeps,audioContexts;
+class FakeAudio{
+  constructor(){audioContexts++;this.state='suspended';this.currentTime=5;this.destination={};}
+  resume(){this.state='running';return Promise.resolve();}
+  createOscillator(){const oscillator={type:'',frequency:{value:0},connect(){},start(){beeps.push(oscillator.frequency.value);},
+    stop(at){assert(at>5&&at<=5.5);}};return oscillator;}
+  createGain(){return {gain:{value:1},connect(){}};}
+}
+function supported(){vibrations=[];beeps=[];audioContexts=0;setNavigator({vibrate:ms=>{vibrations.push(ms);return true;}});globalThis.AudioContext=FakeAudio;}
+const timerBox=()=>e('descanso-timer'),display=()=>e('descanso-timer-display').textContent;
+const status=()=>e('descanso-timer-status').textContent,alertText=()=>e('descanso-timer-alert').textContent;
+const toggle=()=>e('descanso-timer-toggle');
+const startButtons=()=>cards().map(card=>card.querySelectorAll('button')[0]??null);
+supported();
+await setup({treino:treino({exercicios:[item({descanso_segundos:'90'}),item({id:'92',nome:'Remada',ordem:'2',descanso_segundos:'45'}),
+  item({id:'93',nome:'Prancha',ordem:'3',descanso_segundos:'0'}),item({id:'94',nome:'Rosca',ordem:'4',descanso_segundos:null})]})});
+// Button only when descanso_segundos > 0.
+assert.deepEqual(startButtons().map(node=>node?.textContent??null),['Iniciar descanso','Iniciar descanso',null,null]);
+assert.equal(startButtons()[0].getAttribute('aria-label'),'Iniciar descanso de 90 segundos: Supino reto');
+assert.equal(startButtons()[0].type,'button');
+assert.equal(timerBox().hidden,true);assert.equal(clock.intervals.size,0);
+assert.equal(e('descanso-timer-display').getAttribute('role'),'timer');
+assert.equal(e('descanso-timer-status').getAttribute('aria-live'),'polite');assert.equal(e('descanso-timer-alert').getAttribute('role'),'alert');
+assert.equal(module.formatTimer(0),'00:00');assert.equal(module.formatTimer(59),'00:59');assert.equal(module.formatTimer(600),'10:00');
+assert.equal(module.formatTimer(6000),'100:00');
+// Start: mm:ss, focus on the main button, announcement, a single interval; nothing goes to the server.
+await startButtons()[0].fire('click');
+assert.equal(timerBox().hidden,false);assert.equal(display(),'01:30');assert.equal(e('descanso-timer-exercicio').textContent,'Supino reto');
+assert.equal(document.activeElement,toggle());assert.equal(toggle().textContent,'Pausar');assert.equal(clock.intervals.size,1);
+assert.equal(status(),'Descanso de 1 minuto e 30 segundos iniciado: Supino reto.');assert.equal(alertText(),'');
+assert.equal(audioContexts,1);assert.equal(calls.length,1);
+advance(1000);assert.equal(display(),'01:29');
+advance(29000);assert.equal(display(),'01:00');assert.equal(status(),'Restam 1 minuto.');
+// Background tab: 20 s without ticks; the next tick uses the end instant, no accumulated delay.
+jump(20000);assert.equal(display(),'00:40');
+// Pause and resume: time frozen while paused.
+await toggle().fire('click');
+assert.equal(toggle().textContent,'Retomar');assert.equal(toggle().getAttribute('aria-label'),'Retomar descanso');
+assert.equal(clock.intervals.size,0);assert.equal(status(),'Descanso pausado. Restam 40 segundos.');
+clock.now+=60000;runIntervals();assert.equal(display(),'00:40');
+await toggle().fire('click');
+assert.equal(toggle().textContent,'Pausar');assert.equal(clock.intervals.size,1);assert.equal(status(),'Descanso retomado. Restam 40 segundos.');
+advance(10000);assert.equal(display(),'00:30');assert.equal(status(),'Restam 30 segundos.');
+// Restart: back to the full duration, focus on the main button.
+document.activeElement=null;await e('descanso-timer-restart').fire('click');
+assert.equal(display(),'01:30');assert.equal(document.activeElement,toggle());assert.equal(clock.intervals.size,1);
+assert.equal(status(),'Descanso reiniciado: 1 minuto e 30 segundos.');assert.equal(audioContexts,1);
+// Reaching zero: visual notice, one vibration, one beep, interval stopped.
+advance(89000);assert.equal(display(),'00:01');assert.equal(alertText(),'');assert.deepEqual(vibrations,[]);
+advance(1000);
+assert.equal(display(),'00:00');assert.equal(alertText(),'Descanso concluído: Supino reto. Hora da próxima série.');
+assert.deepEqual(vibrations,[200]);assert.deepEqual(beeps,[880]);assert.equal(clock.intervals.size,0);
+assert.equal(toggle().textContent,'Repetir descanso');assert.equal(timerBox().hidden,false);
+advance(5000);assert.deepEqual(vibrations,[200]);assert.deepEqual(beeps,[880]);
+// Main button after zero repeats the rest.
+await toggle().fire('click');assert.equal(display(),'01:30');assert.equal(alertText(),'');assert.equal(clock.intervals.size,1);
+// Pausing exactly at the end finishes instead of freezing at 00:00.
+clock.now+=90000;await toggle().fire('click');assert.equal(alertText(),'Descanso concluído: Supino reto. Hora da próxima série.');
+assert.equal(clock.intervals.size,0);assert.equal(vibrations.length,2);
+// Starting another timer replaces the current one (one active timer, one interval).
+await startButtons()[0].fire('click');advance(5000);
+await startButtons()[1].fire('click');
+assert.equal(clock.intervals.size,1);assert.equal(e('descanso-timer-exercicio').textContent,'Remada');assert.equal(display(),'00:45');
+assert.equal(alertText(),'');advance(45000);assert.match(alertText(),/Descanso concluído: Remada\./);assert.equal(vibrations.length,3);
+// Close: hidden, interval stopped, focus back to the card button that opened it.
+await startButtons()[1].fire('click');await e('descanso-timer-close').fire('click');
+assert.equal(timerBox().hidden,true);assert.equal(clock.intervals.size,0);assert.equal(document.activeElement,startButtons()[1]);
+assert.equal(status(),'');advance(60000);assert.equal(vibrations.length,3);
+// Leaving the area closes a running timer.
+await startButtons()[0].fire('click');module.leaveMeuTreino();assert.equal(timerBox().hidden,true);assert.equal(clock.intervals.size,0);
+// The refresh keeps a running timer; the server is never told about it.
+await module.visitMeuTreino();assert.equal(cards().length,4);
+await startButtons()[0].fire('click');await e('refresh-meu-treino').fire('click');
+assert.equal(timerBox().hidden,false);assert.equal(clock.intervals.size,1);assert(calls.every(url=>url==='/api/me/treino'));
+// No vibration or audio support: visual notice only, no error.
+for(const variant of ['missing','throwing']){
+  vibrations=[];beeps=[];
+  if(variant==='missing'){setNavigator({});delete globalThis.AudioContext;}
+  else{setNavigator({vibrate(){throw new Error('blocked');}});globalThis.AudioContext=class{constructor(){throw new Error('blocked');}};}
+  await setup({treino:treino({exercicios:[item({descanso_segundos:'3'})]})});
+  await startButtons()[0].fire('click');assert.equal(display(),'00:03');
+  advance(3000);assert.equal(alertText(),'Descanso concluído: Supino reto. Hora da próxima série.');assert.deepEqual(beeps,[]);
+}
+setNavigator(undefined);
+await setup({treino:treino({exercicios:[item({descanso_segundos:'2'})]})});
+await startButtons()[0].fire('click');advance(2000);assert.match(alertText(),/Descanso concluído/);
+// Audio context present but the oscillator fails: still the visual notice.
+supported();globalThis.AudioContext=class extends FakeAudio{createOscillator(){throw new Error('no oscillator');}};
+await setup({treino:treino({exercicios:[item({descanso_segundos:'1'})]})});
+await startButtons()[0].fire('click');advance(1000);assert.match(alertText(),/Descanso concluído/);assert.deepEqual(vibrations,[200]);
+module.leaveMeuTreino();
+Date.now=nativeNow;globalThis.setInterval=nativeSetInterval;globalThis.clearInterval=nativeClearInterval;delete globalThis.AudioContext;
+if(nativeNavigator)Object.defineProperty(globalThis,'navigator',nativeNavigator);
 
 // 12. app.js: ALUNO sees both student links; Meu treino is reachable; other roles are redirected away.
 function nodes(){const result=[];function walk(node){if(typeof node==='string')return;result.push(node);node.children.forEach(walk);}walk(root);return result;}
@@ -415,7 +522,7 @@ def check_javascript(captured):
         raise RuntimeError(diagnostic[:3500] + diagnostic[-1500:])
     report = json.loads(result.stdout)
     print(f"TH-50 JavaScript/DOM: {report['checks']} assertions passed; treino, day grouping, simple list, "
-          "rest null, empty/none, inactive, errors, int64, XSS and role navigation.", flush=True)
+          "rest null, empty/none, inactive, errors, int64, XSS, rest timer (TH-65) and role navigation.", flush=True)
 
 
 def run():

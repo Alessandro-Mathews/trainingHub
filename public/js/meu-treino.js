@@ -107,8 +107,181 @@ function card(item, position, total, headingLevel) {
   detail(fields, 'Séries × repetições', `${item.series} × ${item.repeticoes}`);
   if (item.descanso_segundos !== null) detail(fields, 'Descanso', formatDescanso(item.descanso_segundos));
   article.append(fields);
+  if (item.descanso_segundos !== null && item.descanso_segundos !== '0') {
+    const start = document.createElement('button');
+    start.type = 'button';
+    start.className = 'btn btn-outline-secondary meu-treino-descanso';
+    start.textContent = 'Iniciar descanso';
+    start.setAttribute('aria-label', `Iniciar descanso de ${item.descanso_segundos} segundos: ${item.nome}`);
+    start.addEventListener('click', () => startTimer(item.nome, item.descanso_segundos, start));
+    article.append(start);
+  }
   entry.append(article);
   return entry;
+}
+
+// TH-65: rest countdown. One timer at a time; it lives only in this page (nothing is sent
+// to the server). The remaining time is always derived from the end instant (Date.now()
+// based), so a throttled background tab never accumulates delay.
+const TICK_MS = 250;
+const ANNOUNCE_EVERY_S = 30;
+let timer = null;
+let audio = null;
+
+export function formatTimer(totalSeconds) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function remainingMs() {
+  if (!timer) return 0;
+  return timer.paused || timer.finished ? timer.remaining : Math.max(0, timer.endsAt - Date.now());
+}
+
+function announce(text) { element('descanso-timer-status').textContent = text; }
+
+function spoken(totalSeconds) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  const parts = [];
+  if (minutes > 0) parts.push(`${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`);
+  if (seconds > 0 || minutes === 0) parts.push(`${seconds} ${seconds === 1 ? 'segundo' : 'segundos'}`);
+  return parts.join(' e ');
+}
+
+function stopTicking() {
+  if (timer?.interval !== null && timer?.interval !== undefined) clearInterval(timer.interval);
+  if (timer) timer.interval = null;
+}
+
+function startTicking() {
+  stopTicking();
+  timer.interval = setInterval(tick, TICK_MS);
+}
+
+function paintTimer() {
+  const seconds = Math.ceil(remainingMs() / 1000);
+  element('descanso-timer-display').textContent = formatTimer(seconds);
+  const toggle = element('descanso-timer-toggle');
+  toggle.textContent = timer.finished ? 'Repetir descanso' : timer.paused ? 'Retomar' : 'Pausar';
+  toggle.setAttribute('aria-label', timer.finished ? 'Repetir descanso' : timer.paused ? 'Retomar descanso' : 'Pausar descanso');
+  return seconds;
+}
+
+// Optional feedback: any missing API or browser refusal is ignored (visual notice only).
+function vibrate() {
+  try { if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(200); } catch { /* sem suporte */ }
+}
+
+function prepareAudio() {
+  try {
+    if (!audio) {
+      const AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext;
+      if (typeof AudioContext !== 'function') return;
+      audio = new AudioContext();
+    }
+    // Created/resumed inside the click so autoplay policies allow the beep later.
+    if (audio.state === 'suspended') audio.resume()?.catch?.(() => {});
+  } catch { audio = null; }
+}
+
+function beep() {
+  try {
+    if (!audio) return;
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = 880;
+    gain.gain.value = 0.2;
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start();
+    oscillator.stop(audio.currentTime + 0.25);
+  } catch { /* sem suporte */ }
+}
+
+function finish() {
+  stopTicking();
+  timer.finished = true;
+  timer.remaining = 0;
+  paintTimer();
+  element('descanso-timer').classList.add('is-finished');
+  element('descanso-timer-alert').textContent = `Descanso concluído: ${timer.nome}. Hora da próxima série.`;
+  announce('');
+  vibrate();
+  beep();
+}
+
+function tick() {
+  if (!timer || timer.paused || timer.finished) return;
+  if (remainingMs() <= 0) { finish(); return; }
+  const seconds = paintTimer();
+  if (seconds !== timer.lastSecond) {
+    timer.lastSecond = seconds;
+    if (seconds % ANNOUNCE_EVERY_S === 0) announce(`Restam ${spoken(seconds)}.`);
+  }
+}
+
+function run(durationMs) {
+  timer.paused = timer.finished = false;
+  timer.endsAt = Date.now() + durationMs;
+  timer.lastSecond = Math.ceil(durationMs / 1000);
+  element('descanso-timer').classList.remove('is-finished');
+  element('descanso-timer-alert').textContent = '';
+  paintTimer();
+  startTicking();
+}
+
+function startTimer(nome, descanso, origin) {
+  closeTimer(false);
+  prepareAudio();
+  const duration = Number(descanso) * 1000;
+  timer = { nome, duration, endsAt: 0, remaining: duration, paused: false, finished: false,
+    interval: null, lastSecond: null, origin };
+  element('descanso-timer-exercicio').textContent = nome;
+  element('descanso-timer').hidden = false;
+  element('meu-treino').classList.add('has-descanso-timer');
+  run(duration);
+  announce(`Descanso de ${spoken(Math.ceil(duration / 1000))} iniciado: ${nome}.`);
+  element('descanso-timer-toggle').focus();
+}
+
+function toggleTimer() {
+  if (!timer) return;
+  if (timer.finished) { restartTimer(); return; }
+  if (timer.paused) {
+    run(timer.remaining);
+    announce(`Descanso retomado. Restam ${spoken(Math.ceil(timer.remaining / 1000))}.`);
+    return;
+  }
+  timer.remaining = remainingMs();
+  timer.paused = true;
+  stopTicking();
+  if (timer.remaining <= 0) { finish(); return; }
+  paintTimer();
+  announce(`Descanso pausado. Restam ${spoken(Math.ceil(timer.remaining / 1000))}.`);
+}
+
+function restartTimer() {
+  if (!timer) return;
+  prepareAudio();
+  run(timer.duration);
+  announce(`Descanso reiniciado: ${spoken(Math.ceil(timer.duration / 1000))}.`);
+  element('descanso-timer-toggle').focus();
+}
+
+function closeTimer(restoreFocus = true) {
+  if (!timer) return;
+  const origin = timer.origin;
+  stopTicking();
+  timer = null;
+  element('descanso-timer').hidden = true;
+  element('descanso-timer').classList.remove('is-finished');
+  element('meu-treino').classList.remove('has-descanso-timer');
+  element('descanso-timer-alert').textContent = '';
+  announce('');
+  if (restoreFocus) (origin?.isConnected ? origin : element('refresh-meu-treino')).focus();
 }
 
 function render(treino) {
@@ -247,6 +420,7 @@ export function leaveMeuTreino() {
   generation++;
   loading = visited = ready = false;
   if (!initialized) return;
+  closeTimer(false);
   clearContent();
   element('meu-treino-feedback').textContent = '';
   controls();
@@ -269,6 +443,9 @@ export function initMeuTreino(authContext) {
     initialized = true;
     element('refresh-meu-treino').addEventListener('click', loadMeuTreino);
     element('retry-meu-treino').addEventListener('click', loadMeuTreino);
+    element('descanso-timer-toggle').addEventListener('click', toggleTimer);
+    element('descanso-timer-restart').addEventListener('click', restartTimer);
+    element('descanso-timer-close').addEventListener('click', () => closeTimer());
   }
   controls();
 }
