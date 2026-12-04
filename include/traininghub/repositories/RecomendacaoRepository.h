@@ -111,6 +111,10 @@ public:
     void rejeitar(std::int64_t academiaId, std::int64_t id, std::optional<std::int64_t> instrutorAtor,
         std::int64_t usuarioAtor, const std::optional<std::string> &motivo,
         ResultadoCallback callback, ErrorCallback errorCallback) const;
+    // TH-68: exclusao fisica de um RASCUNHO e dos seus itens em uma unica transacao IMMEDIATE.
+    // NaoEncontrada: inexistente ou inacessivel; NaoRascunho: ja decidida.
+    void excluir(std::int64_t academiaId, std::int64_t id, std::optional<std::int64_t> instrutorAtor,
+        std::int64_t usuarioAtor, ResultadoCallback callback, ErrorCallback errorCallback) const;
 private:
     drogon::orm::DbClientPtr db_;
 };

@@ -1,9 +1,10 @@
-import { ApiError, getJson, parseId, parseCentavos } from './api.js';
+import { ApiError, getJson, parseId, parseCentavos, videoLink } from './api.js';
 import { formatMatriculaDate } from './matriculas.js';
 
 // TH-50: read-only view of the authenticated student's current Treino
 // (GET /api/me/treino, TH-46). Internal IDs are validated but never shown.
 const element = (id) => document.getElementById(id);
+const text = (id, value) => { element(id).textContent = value; };
 let context = null;
 let initialized = false;
 let generation = 0;
@@ -107,6 +108,23 @@ function card(item, position, total, headingLevel) {
   detail(fields, 'Séries × repetições', `${item.series} × ${item.repeticoes}`);
   if (item.descanso_segundos !== null) detail(fields, 'Descanso', formatDescanso(item.descanso_segundos));
   article.append(fields);
+  // TH-67: daily checklist, kept only on this device.
+  const check = document.createElement('div');
+  check.className = 'form-check mt-3 meu-treino-feito';
+  const box = document.createElement('input');
+  box.className = 'form-check-input';
+  box.type = 'checkbox';
+  box.id = `meu-treino-feito-${item.id}`;
+  box.dataset.item = item.id;
+  box.checked = checklist?.feitos.has(item.id) ?? false;
+  box.disabled = checklist?.concluido ?? false;
+  box.addEventListener('change', () => toggleFeito(item.id, box.checked));
+  const label = document.createElement('label');
+  label.className = 'form-check-label';
+  label.setAttribute('for', box.id);
+  label.textContent = 'Feito';
+  check.append(box, label);
+  article.append(check, videoLink(item.nome, 'btn btn-link px-0 d-block exercicio-video'));
   if (item.descanso_segundos !== null && item.descanso_segundos !== '0') {
     const start = document.createElement('button');
     start.type = 'button';
@@ -121,6 +139,102 @@ function card(item, position, total, headingLevel) {
   }
   entry.append(article);
   return entry;
+}
+
+// TH-67: daily checklist. Stored in localStorage under user + treino + local date, so a new
+// day starts empty; older days of the same user are removed. Storage failures (private mode,
+// quota, blocked storage) fall back to memory only. Nothing is sent to the server.
+const STORAGE_PREFIX = 'traininghub:meu-treino:';
+let checklist = null; // { key, treinoId, ids, feitos: Set, concluido, persistent }
+
+export function hoje(now = new Date(Date.now())) {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+export function checklistKey(userId, treinoId, day = hoje()) {
+  return `${STORAGE_PREFIX}${userId}:${treinoId}:${day}`;
+}
+
+function storage() {
+  try { return globalThis.localStorage ?? null; } catch { return null; }
+}
+
+function readChecklist(treino) {
+  const key = checklistKey(context.userId, treino.id);
+  const ids = new Set(treino.exercicios.map((item) => item.id));
+  const state = { key, treinoId: treino.id, ids, feitos: new Set(), concluido: false, persistent: true };
+  const store = storage();
+  if (!store) { state.persistent = false; return state; }
+  try {
+    const userPrefix = `${STORAGE_PREFIX}${context.userId}:`;
+    const stale = [];
+    for (let index = 0; index < store.length; index++) {
+      const name = store.key(index);
+      if (name?.startsWith(userPrefix) && !name.endsWith(`:${key.split(':').at(-1)}`)) stale.push(name);
+    }
+    for (const name of stale) store.removeItem(name);
+    const saved = JSON.parse(store.getItem(key) ?? 'null');
+    if (saved && Array.isArray(saved.feitos) && typeof saved.concluido === 'boolean') {
+      for (const id of saved.feitos) if (typeof id === 'string' && ids.has(id)) state.feitos.add(id);
+      state.concluido = saved.concluido;
+    }
+  } catch { state.persistent = false; }
+  return state;
+}
+
+function saveChecklist() {
+  const store = storage();
+  if (!store) { checklist.persistent = false; return; }
+  try {
+    store.setItem(checklist.key, JSON.stringify({ feitos: [...checklist.feitos], concluido: checklist.concluido }));
+    checklist.persistent = true;
+  } catch { checklist.persistent = false; }
+}
+
+function paintChecklist() {
+  const box = element('meu-treino-checklist');
+  if (!checklist || checklist.ids.size === 0) { box.hidden = true; return; }
+  box.hidden = false;
+  const total = checklist.ids.size;
+  const feitos = checklist.feitos.size;
+  text('meu-treino-progresso', checklist.concluido
+    ? `Treino do dia concluído: ${feitos} de ${total} ${total === 1 ? 'exercício marcado' : 'exercícios marcados'}.`
+    : `${feitos} de ${total} ${total === 1 ? 'exercício feito' : 'exercícios feitos'} hoje.`);
+  const concluir = element('meu-treino-concluir');
+  concluir.textContent = checklist.concluido ? 'Reabrir treino do dia' : 'Concluir treino do dia';
+  text('meu-treino-armazenamento', checklist.persistent
+    ? 'Progresso salvo neste dispositivo. Ele recomeça no dia seguinte.'
+    : 'Não foi possível salvar neste dispositivo: o progresso vale só enquanto esta página estiver aberta.');
+  for (const input of element('meu-treino-exercicios').querySelectorAll('input')) {
+    if (!input.dataset.item) continue;
+    input.checked = checklist.feitos.has(input.dataset.item);
+    input.disabled = checklist.concluido;
+  }
+}
+
+// A page left open past midnight starts the new day empty.
+function currentChecklist() {
+  if (checklist && checklist.key !== checklistKey(context.userId, checklist.treinoId)) {
+    checklist = { ...checklist, key: checklistKey(context.userId, checklist.treinoId), feitos: new Set(),
+      concluido: false, persistent: true };
+  }
+  return checklist;
+}
+
+function toggleFeito(id, done) {
+  if (!context || !currentChecklist() || checklist.concluido) { paintChecklist(); return; }
+  if (done) checklist.feitos.add(id);
+  else checklist.feitos.delete(id);
+  saveChecklist();
+  paintChecklist();
+}
+
+function toggleConcluido() {
+  if (!context || !currentChecklist()) return;
+  checklist.concluido = !checklist.concluido;
+  saveChecklist();
+  paintChecklist();
+  element('meu-treino-progresso').focus();
 }
 
 // TH-65: rest countdown. One timer at a time; it lives only in this page (nothing is sent
@@ -320,7 +434,9 @@ function closeTimer(restoreFocus = true) {
 
 function render(treino) {
   const content = element('meu-treino-content');
+  checklist = treino === null ? null : readChecklist(treino);
   if (treino === null) {
+    paintChecklist();
     content.hidden = true;
     element('meu-treino-summary').replaceChildren();
     element('meu-treino-exercicios').replaceChildren();
@@ -378,6 +494,7 @@ function render(treino) {
     }
   }
   element('meu-treino-exercicios').replaceChildren(blocks);
+  paintChecklist();
   element('meu-treino-state').hidden = true;
   content.hidden = false;
   element('meu-treino-count').textContent = `${total} ${total === 1 ? 'exercício' : 'exercícios'}`;
@@ -403,6 +520,8 @@ function showError(error) {
 }
 
 function clearContent() {
+  checklist = null;
+  element('meu-treino-checklist').hidden = true;
   element('meu-treino-content').hidden = true;
   element('meu-treino-summary').replaceChildren();
   element('meu-treino-exercicios').replaceChildren();
@@ -477,6 +596,7 @@ export function initMeuTreino(authContext) {
     initialized = true;
     element('refresh-meu-treino').addEventListener('click', loadMeuTreino);
     element('retry-meu-treino').addEventListener('click', loadMeuTreino);
+    element('meu-treino-concluir').addEventListener('click', toggleConcluido);
     element('descanso-timer-toggle').addEventListener('click', toggleTimer);
     element('descanso-timer-restart').addEventListener('click', restartTimer);
     element('descanso-timer-minus').addEventListener('click', () => adjustTimer(-ADJUST_MS));

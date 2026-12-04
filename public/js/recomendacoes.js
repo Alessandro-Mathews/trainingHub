@@ -1,4 +1,4 @@
-import { ApiError, getJson, postJson, putJson, deleteJson, parseId, parseCentavos } from './api.js';
+import { ApiError, getJson, postJson, putJson, deleteJson, parseId, parseCentavos, videoLink } from './api.js';
 import { GRUPOS } from './exercicios.js';
 
 // TH-59: review of the recommendations saved by TH-58. The instructor (or ADMIN/GESTOR)
@@ -30,6 +30,10 @@ const APROVAR = {
   409: DECIDED,
 };
 const REJEITAR = { 400: 'Confira o motivo: até 1000 caracteres, sem ficar em branco.', 404: GONE, 409: DECIDED };
+// TH-67/TH-68: DELETE /api/recomendacoes/{id} (RASCUNHO only). A server without the route
+// answers 405, or 404 while the draft is still visible.
+const EXCLUSAO_INDISPONIVEL = 'Exclusão indisponível nesta versão do servidor.';
+const INCOMPLETO = 'Poucos exercícios cadastrados para os grupos deste dia.';
 
 let context = null;
 let initialized = false;
@@ -42,7 +46,7 @@ let writing = false;
 let ready = false;
 let recomendacoes = [];
 let form = null;   // { alunos, ready } while the generation form is open
-let view = null;   // { id, rec, catalog, restritos, ready, editing, confirming, decision }
+let view = null;   // { id, rec, catalog, restritos, autores, ready, editing, opener, confirming, decision }
 
 function staff() { return ['ADMIN', 'GESTOR', 'INSTRUTOR'].includes(context?.role); }
 
@@ -76,6 +80,8 @@ export function validCompleta(value) {
   const { dias_por_semana: dias, exercicios_por_dia: porDia, grupos_alvo: grupos } = value.parametros;
   return between(dias, 1, 6) && between(porDia, 1, 10) && Array.isArray(grupos) && grupos.every((grupo) => typeof grupo === 'string')
     && Number.isInteger(value.combinacoes_avaliadas) && optionalText(value.motivo_rejeicao) && typeof value.aviso === 'string'
+    && parseId(value.criado_por_usuario_id) !== null
+    && (value.status === 'RASCUNHO' ? value.decidido_por_usuario_id === null : parseId(value.decidido_por_usuario_id) !== null)
     && Array.isArray(value.itens) && value.itens.length === value.total_itens && value.itens.every((item) => validItem(item, dias))
     && new Set(value.itens.map((item) => item.id)).size === value.itens.length
     && new Set(value.itens.map((item) => item.ordem)).size === value.itens.length
@@ -108,6 +114,7 @@ function sessionExpired(error) {
   formGeneration++;
   context = null;
   writing = loading = false;
+  hideItemModal();
   element('authenticated-app').hidden = true;
   location.replace('/login.html');
   return true;
@@ -442,11 +449,34 @@ async function readSupport(rec) {
     restritos: restricoes.status === 'fulfilled' ? restricoes.value : null };
 }
 
+// TH-67: authors. ADMIN/GESTOR resolve names through the TH-19 listing (academia_id is
+// required in the query). INSTRUTOR has no access to accounts: only "Você" or "Outro usuário".
+async function readAutores() {
+  if (context.role === 'INSTRUTOR') return null;
+  try {
+    const values = await getJson(`/api/usuarios?academia_id=${context.academiaId}`);
+    if (!Array.isArray(values) || !values.every((user) => plain(user) && parseId(user.id) !== null
+      && typeof user.nome === 'string')) return null;
+    return new Map(values.map((user) => [user.id, user.nome]));
+  } catch (error) {
+    if (error?.status === 401) throw error;
+    return null;
+  }
+}
+
+export function autor(id, actor, autores) {
+  if (id === null) return null;
+  if (actor?.role === 'INSTRUTOR') return id === actor.userId ? 'Você' : 'Outro usuário';
+  const nome = autores?.get(id) ?? 'Usuário não identificado';
+  return id === actor?.userId ? `${nome} (você)` : nome;
+}
+
 export async function openDetail(id, preset = null, message = '') {
   if (writing || !context) return;
   const token = ++generation;
   loading = false;
-  view = { id, rec: null, catalog: null, restritos: null, ready: false, editing: null, confirming: null, decision: null };
+  view = { id, rec: null, catalog: null, restritos: null, autores: null, ready: false, editing: null, opener: null,
+    confirming: null, decision: null };
   if (form) closeForm();
   element('recomendacoes-panel').hidden = true;
   element('recomendacao-detalhe-panel').hidden = false;
@@ -460,11 +490,10 @@ export async function openDetail(id, preset = null, message = '') {
     if (token !== generation) return;
     if (!validCompleta(rec) || rec.id !== id) throw new ApiError(502);
     view.rec = rec;
-    if (rec.status === 'RASCUNHO' && staff()) {
-      const support = await readSupport(rec);
-      if (token !== generation) return;
-      Object.assign(view, support);
-    }
+    const [support, autores] = await Promise.all([rec.status === 'RASCUNHO' && staff() ? readSupport(rec) : {},
+      readAutores()]);
+    if (token !== generation) return;
+    Object.assign(view, support, { autores });
     view.ready = true;
     renderDetail();
     text('recomendacao-feedback', message);
@@ -489,6 +518,7 @@ function closeDetail() {
   if (writing) return;
   generation++;
   view = null;
+  hideItemModal();
   element('recomendacao-detalhe-panel').hidden = true;
   element('recomendacao-itens').replaceChildren();
   element('recomendacoes-panel').hidden = false;
@@ -506,11 +536,21 @@ function renderResumo(rec) {
   detail(list, 'Combinações avaliadas', String(rec.combinacoes_avaliadas));
   detail(list, 'Parâmetros', `${dias} ${dias === 1 ? 'dia' : 'dias'} por semana · ${porDia} ${porDia === 1 ? 'exercício' : 'exercícios'} por dia`);
   detail(list, 'Grupos-alvo', grupos.length ? grupos.join(', ') : 'Todos');
-  detail(list, 'Criada em', formatDate(rec.criado_em));
-  if (rec.decidido_em !== null) detail(list, 'Decidida em', formatDate(rec.decidido_em));
+  detail(list, 'Criada por', `${autor(rec.criado_por_usuario_id, context, view.autores)} em ${formatDate(rec.criado_em)}`);
+  if (rec.decidido_em !== null) {
+    detail(list, rec.status === 'APROVADA' ? 'Aprovada por' : 'Rejeitada por',
+      `${autor(rec.decidido_por_usuario_id, context, view.autores)} em ${formatDate(rec.decidido_em)}`);
+  }
   if (rec.status === 'APROVADA') detail(list, 'Treino gerado', `Treino #${rec.treino_id}, atribuído ao aluno como treino atual. Consulte-o em Treinos.`);
-  if (rec.status === 'REJEITADA') detail(list, 'Motivo da rejeição', rec.motivo_rejeicao ?? 'Não informado');
   element('recomendacao-resumo').replaceChildren(list);
+  // TH-67: the rejection reason stands out at the top of the detail.
+  const alerta = element('recomendacao-motivo-alerta');
+  alerta.hidden = rec.status !== 'REJEITADA';
+  if (rec.status === 'REJEITADA') {
+    const label = document.createElement('strong');
+    label.textContent = 'Motivo da rejeição: ';
+    alerta.replaceChildren(label, rec.motivo_rejeicao ?? 'não informado.');
+  } else alerta.replaceChildren();
 }
 
 function itemCard(item, index, total, editable) {
@@ -531,7 +571,7 @@ function itemCard(item, index, total, editable) {
   detail(fields, 'Grupo muscular', item.grupo_muscular);
   detail(fields, 'Séries × repetições', `${item.series} × ${item.repeticoes}`);
   detail(fields, 'Descanso', descanso(item.descanso_segundos));
-  article.append(fields);
+  article.append(fields, videoLink(item.nome));
   if (editable) {
     const group = document.createElement('div');
     group.className = 'd-flex flex-wrap gap-2 mt-3';
@@ -546,6 +586,7 @@ function itemCard(item, index, total, editable) {
     const edit = button('Ajustar', () => editItem(item));
     edit.setAttribute('aria-label', `Ajustar ${item.nome}`);
     edit.dataset.action = 'edit';
+    edit.dataset.item = item.id;
     const confirming = view.confirming === item.id;
     const remove = button(confirming ? 'Confirmar remoção' : 'Remover', () => removeItem(item),
       confirming ? 'btn btn-danger' : 'btn btn-outline-danger');
@@ -570,6 +611,11 @@ function renderItens(rec, editable) {
     const grupos = [...new Set(items.map((item) => item.grupo_muscular))];
     wrapper.append(heading, paragraph(grupos.length ? `Grupos: ${grupos.join(', ')}` : 'Nenhum exercício neste dia.',
       'meu-treino-summary meu-treino-description'));
+    if (items.length < rec.parametros.exercicios_por_dia) {
+      const aviso = paragraph(INCOMPLETO, 'meu-treino-summary meu-treino-notice recomendacao-dia-incompleto');
+      aviso.dataset.incompleto = 'true';
+      wrapper.append(aviso);
+    }
     if (items.length) {
       const list = document.createElement('ul');
       list.className = 'minhas-matriculas-grid';
@@ -591,6 +637,9 @@ function renderDecisao(rec, editable) {
   rejeitar.textContent = view.decision === 'rejeitar' ? 'Confirmar rejeição' : 'Rejeitar';
   aprovar.className = view.decision === 'aprovar' ? 'btn btn-success mt-2' : 'btn btn-primary mt-2';
   rejeitar.className = view.decision === 'rejeitar' ? 'btn btn-danger mt-2' : 'btn btn-outline-danger mt-2';
+  const excluir = element('recomendacao-excluir');
+  excluir.textContent = view.decision === 'excluir' ? 'Confirmar exclusão' : 'Excluir rascunho';
+  excluir.className = view.decision === 'excluir' ? 'btn btn-danger' : 'btn btn-outline-danger';
   if (rec.itens.length === 0) aprovar.dataset.blocked = 'true';
   else delete aprovar.dataset.blocked;
   text('recomendacao-aprovar-help', rec.itens.length === 0
@@ -601,8 +650,8 @@ function renderDecisao(rec, editable) {
 function renderDetail() {
   if (!view) return;
   const rec = view.rec;
-  element('rec-item-form').hidden = true;
   if (!rec) {
+    element('recomendacao-motivo-alerta').hidden = true;
     text('recomendacao-titulo', 'Recomendação');
     text('recomendacao-status-badge', view.ready ? 'Indisponível' : 'Consultando');
     element('recomendacao-status-badge').setAttribute('data-status', '');
@@ -627,8 +676,28 @@ function renderDetail() {
     : restritosText(view.restritos));
   renderItens(rec, editable && view.ready);
   renderDecisao(rec, editable);
-  if (editable && view.editing) renderItemForm(view.editing);
+  if (editable && view.ready && view.editing) renderItemForm(view.editing);
+  else hideItemModal();
   controls();
+}
+
+// ---------- item modal (TH-67) ----------
+
+function hideItemModal() {
+  if (!initialized) return;
+  window.bootstrap?.Modal.getInstance(element('rec-item-modal'))?.hide();
+}
+
+// Focus returns to the "Ajustar" button of the same item (cards are re-rendered), else to the feedback.
+function itemModalHidden() {
+  const id = view?.editing?.id ?? view?.opener;
+  if (view) { view.editing = null; view.opener = null; }
+  text('rec-item-feedback', '');
+  controls();
+  if (!view) return;
+  const edit = [...element('recomendacao-itens').querySelectorAll('button')]
+    .find((node) => node.dataset.action === 'edit' && node.dataset.item === id);
+  (edit && !edit.disabled ? edit : element('recomendacao-feedback')).focus();
 }
 
 // ---------- item adjustments (RASCUNHO only) ----------
@@ -691,6 +760,7 @@ function renderItemForm(item) {
 function editItem(item) {
   if (!view?.ready || writing) return;
   view.editing = item;
+  view.opener = item.id;
   view.confirming = null;
   view.decision = null;
   element('rec-item-exercicio').value = '';
@@ -701,14 +771,14 @@ function editItem(item) {
   element('rec-item-series').value = item.series;
   element('rec-item-repeticoes').value = item.repeticoes;
   element('rec-item-descanso').value = item.descanso_segundos ?? '';
-  element('rec-item-exercicio').focus();
+  const modal = element('rec-item-modal');
+  modal.addEventListener('shown.bs.modal', () => { if (view?.editing === item) element('rec-item-exercicio').focus(); }, { once: true });
+  window.bootstrap.Modal.getOrCreateInstance(modal).show();
 }
 
 function cancelEdit() {
   if (!view || writing) return;
-  view.editing = null;
-  text('rec-item-feedback', '');
-  renderDetail();
+  hideItemModal();
 }
 
 function itemData(item) {
@@ -914,6 +984,47 @@ async function decide(kind) {
   }
 }
 
+// TH-67: deleting a draft (TH-68 route). Two clicks, like the other decisions; success goes
+// back to the list. 404 is ambiguous (hidden draft or route missing), so the detail is read again.
+async function excluir() {
+  if (!view?.ready || writing || !context || view.rec?.status !== 'RASCUNHO') return;
+  if (view.decision !== 'excluir') {
+    view.decision = 'excluir';
+    view.confirming = null;
+    renderDetail();
+    text('recomendacao-decisao-feedback', 'A exclusão apaga este rascunho e seus exercícios. Nenhum treino é criado nem alterado. Clique em "Confirmar exclusão" para continuar.');
+    return;
+  }
+  const actor = context;
+  const current = view;
+  writing = true;
+  text('recomendacao-decisao-feedback', 'Excluindo...');
+  controls();
+  try {
+    await deleteJson(`/api/recomendacoes/${current.id}`);
+    if (context !== actor || view !== current) return;
+    writing = false;
+    closeDetail();
+    text('recomendacoes-feedback', 'Rascunho excluído.');
+    element('recomendacoes-feedback').focus();
+  } catch (error) {
+    if (context !== actor || sessionExpired(error)) return;
+    writing = false;
+    if (error.status === 405) {
+      current.decision = null;
+      renderDetail();
+      text('recomendacao-decisao-feedback', EXCLUSAO_INDISPONIVEL);
+    } else if (error.status === 404) {
+      await reloadDetail('');
+      if (view === null || context !== actor) return;
+      text('recomendacao-feedback', view.rec?.status === 'RASCUNHO' ? EXCLUSAO_INDISPONIVEL : GONE);
+    } else if (uncertain(error)) await reloadDetail(UNCERTAIN);
+    else await reloadDetail(explain(error, { 409: DECIDED }));
+  } finally {
+    if (context === actor) { writing = false; controls(); }
+  }
+}
+
 // ---------- lifecycle ----------
 
 export function visitRecomendacoes() { if (context && !view && (!visited || !ready)) return loadRecomendacoes(); }
@@ -924,6 +1035,7 @@ export function leaveRecomendacoes() {
   formGeneration++;
   loading = visited = ready = false;
   view = form = null;
+  hideItemModal();
   element('recomendacao-detalhe-panel').hidden = true;
   element('recomendacao-itens').replaceChildren();
   element('recomendacao-form-panel').hidden = true;
@@ -938,6 +1050,7 @@ export function initRecomendacoes(authContext) {
   visited = loading = writing = ready = false;
   recomendacoes = [];
   form = view = null;
+  hideItemModal();
   if (!initialized) {
     initialized = true;
     element('refresh-recomendacoes').addEventListener('click', loadRecomendacoes);
@@ -950,8 +1063,12 @@ export function initRecomendacoes(authContext) {
     element('recomendacao-voltar').addEventListener('click', closeDetail);
     element('rec-item-form').addEventListener('submit', submitItem);
     element('rec-item-cancel').addEventListener('click', cancelEdit);
+    element('rec-item-close').addEventListener('click', cancelEdit);
+    element('rec-item-modal').addEventListener('hide.bs.modal', (event) => { if (writing) event.preventDefault(); });
+    element('rec-item-modal').addEventListener('hidden.bs.modal', itemModalHidden);
     element('recomendacao-aprovar').addEventListener('click', () => decide('aprovar'));
     element('recomendacao-rejeitar').addEventListener('click', () => decide('rejeitar'));
+    element('recomendacao-excluir').addEventListener('click', excluir);
     GRUPOS.forEach((grupo, index) => {
       const wrapper = document.createElement('div');
       wrapper.className = 'form-check';
@@ -968,7 +1085,8 @@ export function initRecomendacoes(authContext) {
       element('recomendacao-grupos-list').append(wrapper);
     });
   }
-  element('recomendacoes-status-filter').value = '';
+  // TH-67: drafts first; approved and rejected ones stay reachable through the filter.
+  element('recomendacoes-status-filter').value = 'RASCUNHO';
   element('recomendacoes-rows').replaceChildren();
   element('recomendacao-itens').replaceChildren();
   element('recomendacao-detalhe-panel').hidden = true;

@@ -95,7 +95,8 @@ assert.equal(cards().length,1);assert.match(cards()[0].textContent,/Supino reto/
 assert.match(cards()[0].textContent,/Grupo muscularPeitoral/);assert.match(cards()[0].textContent,/Séries × repetições4 × 10/);
 assert.match(cards()[0].textContent,/Descanso60 s/);assert.match(cards()[0].textContent,/1º de 1/);
 assert.equal(e('meu-treino-count').textContent,'1 exercício');
-assert.equal(cards()[0].querySelectorAll('input, select, form').length,0);
+assert.equal(cards()[0].querySelectorAll('select, form').length,0);
+assert.deepEqual(cards()[0].querySelectorAll('input').map(node=>node.type),['checkbox']);
 assert.deepEqual(cards()[0].querySelectorAll('button').map(node=>node.textContent),['Iniciar descanso']);
 assert.equal(e('meu-treino-panel').getAttribute('aria-busy'),'false');
 // No internal IDs (treino, item, exercicio) appear anywhere in the area.
@@ -361,6 +362,78 @@ await startButtons()[0].fire('click');advance(1000);assert.match(alertText(),/De
 module.leaveMeuTreino();
 Date.now=nativeNow;globalThis.setInterval=nativeSetInterval;globalThis.clearInterval=nativeClearInterval;delete globalThis.AudioContext;
 if(nativeNavigator)Object.defineProperty(globalThis,'navigator',nativeNavigator);
+
+// 14. TH-67 daily checklist (localStorage per user + treino + local date) and execution links.
+class FakeStorage{
+  constructor(entries={}){this.map=new Map(Object.entries(entries));this.writes=0;}
+  get length(){return this.map.size;}key(index){return [...this.map.keys()][index]??null;}
+  getItem(key){return this.map.has(key)?this.map.get(key):null;}
+  setItem(key,value){this.writes++;this.map.set(key,String(value));}removeItem(key){this.map.delete(key);}
+}
+const nativeStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+const setStorage=value=>Object.defineProperty(globalThis,'localStorage',{value,configurable:true,writable:true});
+const day=module.hoje();assert.match(day,/^\d{4}-\d{2}-\d{2}$/);
+assert.equal(module.hoje(new Date(2026,11,3,23,59)),'2026-12-03');
+const key=module.checklistKey('103','31');assert.equal(key,`traininghub:meu-treino:103:31:${day}`);
+const boxes=()=>cards().map(card=>card.querySelectorAll('input')[0]);
+const progress=()=>e('meu-treino-progresso').textContent;
+const twoItems={treino:treino({exercicios:[item(),item({id:'92',nome:'Remada',ordem:'2'})]})};
+let store=new FakeStorage({'traininghub:meu-treino:103:31:2000-01-01':'{"feitos":["91"],"concluido":true}',
+  'traininghub:meu-treino:999:31:2000-01-01':'{"feitos":[],"concluido":false}'});
+setStorage(store);
+await setup(twoItems);
+assert.equal(e('meu-treino-checklist').hidden,false);assert.equal(progress(),'0 de 2 exercícios feitos hoje.');
+assert.equal(e('meu-treino-concluir').textContent,'Concluir treino do dia');
+assert.match(e('meu-treino-armazenamento').textContent,/salvo neste dispositivo/);
+assert.deepEqual(boxes().map(box=>[box.checked,box.disabled]),[[false,false],[false,false]]);
+// A previous day of the same user is discarded; another user's data is untouched.
+assert.equal(store.getItem('traininghub:meu-treino:103:31:2000-01-01'),null);
+assert.notEqual(store.getItem('traininghub:meu-treino:999:31:2000-01-01'),null);
+boxes()[0].checked=true;await boxes()[0].fire('change');
+assert.equal(progress(),'1 de 2 exercícios feitos hoje.');assert.deepEqual(JSON.parse(store.getItem(key)),{feitos:['91'],concluido:false});
+await e('meu-treino-concluir').fire('click');
+assert.equal(progress(),'Treino do dia concluído: 1 de 2 exercícios marcados.');assert.equal(e('meu-treino-concluir').textContent,'Reabrir treino do dia');
+assert.deepEqual(boxes().map(box=>box.disabled),[true,true]);assert.equal(document.activeElement,e('meu-treino-progresso'));
+assert.equal(calls.length,1,'Checklist never calls the server');
+// Same day, new visit: state restored from this device; unknown or invalid IDs ignored.
+store.setItem(key,'{"feitos":["91","555",7],"concluido":true}');
+await setup(twoItems);assert.deepEqual(boxes().map(box=>[box.checked,box.disabled]),[[true,true],[false,true]]);
+assert.equal(progress(),'Treino do dia concluído: 1 de 2 exercícios marcados.');
+await e('meu-treino-concluir').fire('click');assert.equal(boxes()[1].disabled,false);
+// Another treino or user has its own key.
+await setup({treino:treino({id:'32'})});assert.equal(progress(),'0 de 1 exercício feito hoje.');
+// Page open past midnight: the next action starts the new day empty.
+await setup(twoItems);const realNow=Date.now;Date.now=()=>realNow()+86400000;
+boxes()[1].checked=true;await boxes()[1].fire('change');
+assert.equal(progress(),'1 de 2 exercícios feitos hoje.');
+assert.deepEqual(JSON.parse(store.getItem(module.checklistKey('103','31',module.hoje()))),{feitos:['92'],concluido:false});
+Date.now=realNow;
+// Storage unavailable, throwing or corrupted: memory only, with the note; no error.
+for(const broken of [undefined,{get length(){throw new Error('denied');},getItem(){throw new Error('denied');},setItem(){throw new Error('denied');}},
+  Object.assign(new FakeStorage(),{setItem(){throw new Error('QuotaExceededError');}})]){
+  setStorage(broken);await setup(twoItems);
+  boxes()[0].checked=true;await boxes()[0].fire('change');assert.equal(progress(),'1 de 2 exercícios feitos hoje.');
+  assert.match(e('meu-treino-armazenamento').textContent,/vale só enquanto esta página estiver aberta/);
+}
+// Corrupted entry: ignored on read, overwritten by the next valid save.
+setStorage(store=new FakeStorage({[key]:'{bad'}));await setup(twoItems);
+assert.match(e('meu-treino-armazenamento').textContent,/vale só enquanto/);
+boxes()[0].checked=true;await boxes()[0].fire('change');assert.match(e('meu-treino-armazenamento').textContent,/salvo neste dispositivo/);
+assert.deepEqual(JSON.parse(store.getItem(key)),{feitos:['91'],concluido:false});
+// Empty treino and no treino: no checklist. The rest timer keeps working with the checklist.
+setStorage(new FakeStorage());
+await setup({treino:treino({exercicios:[]})});assert.equal(e('meu-treino-checklist').hidden,true);
+await setup({treino:null});assert.equal(e('meu-treino-checklist').hidden,true);
+await setup(twoItems);await startButtons()[0].fire('click');boxes()[0].checked=true;await boxes()[0].fire('change');
+assert.equal(timerBox().hidden,false);assert.equal(progress(),'1 de 2 exercícios feitos hoje.');module.leaveMeuTreino();
+assert.equal(e('meu-treino-checklist').hidden,true);
+// "Ver execução": YouTube search in a new tab without opener or referrer.
+await setup(twoItems);
+assert.deepEqual(cards().map(card=>card.querySelectorAll('a').map(link=>[link.textContent,link.getAttribute('href'),link.getAttribute('target'),link.getAttribute('rel')])),
+  [[['Ver execução','https://www.youtube.com/results?search_query=Supino%20reto%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer']],
+   [['Ver execução','https://www.youtube.com/results?search_query=Remada%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer']]]);
+module.leaveMeuTreino();
+if(nativeStorage)Object.defineProperty(globalThis,'localStorage',nativeStorage);else delete globalThis.localStorage;
 
 // 12. app.js: ALUNO sees both student links; Meu treino is reachable; other roles are redirected away.
 function nodes(){const result=[];function walk(node){if(typeof node==='string')return;result.push(node);node.children.forEach(walk);}walk(root);return result;}

@@ -723,4 +723,67 @@ void RecomendacaoRepository::rejeitar(std::int64_t academiaId, std::int64_t id,
                 }, errorCallback);
         }, errorCallback, academiaId, id, instrutorAtor, usuarioAtor, motivo);
 }
+
+void RecomendacaoRepository::excluir(std::int64_t academiaId, std::int64_t id,
+    std::optional<std::int64_t> instrutorAtor, std::int64_t usuarioAtor,
+    ResultadoCallback callback, ErrorCallback errorCallback) const
+{
+    // TH-68. The item FK is RESTRICT: items go first, in the same IMMEDIATE transaction.
+    db_->newTransactionAsync(
+        [academiaId, id, instrutorAtor, usuarioAtor, callback = std::move(callback), errorCallback]
+        (const std::shared_ptr<drogon::orm::Transaction> &trans)
+        {
+            if (!trans) { errorCallback(failure("Recomendacao transaction unavailable")); return; }
+            // 1. Guard under the write lock taken at BEGIN IMMEDIATE: access first, then status.
+            trans->execSqlAsync(
+                "WITH entrada(academia,recomendacao,instrutor_ator,usuario_ator) AS (VALUES (?,?,?,?)) "
+                "SELECT r.status FROM entrada e JOIN recomendacao r ON r.id=e.recomendacao "
+                "JOIN aluno al ON al.id=r.aluno_id JOIN usuario u ON u.id=al.usuario_id "
+                "WHERE u.academia_id=e.academia AND " + gate,
+                [trans, academiaId, id, instrutorAtor, usuarioAtor, callback, errorCallback]
+                (const drogon::orm::Result &rows)
+                {
+                    EstadoRecomendacao estado = EstadoRecomendacao::Ok;
+                    try
+                    {
+                        if (rows.empty()) estado = EstadoRecomendacao::NaoEncontrada;
+                        else if (rows[0]["status"].as<std::string>() != "RASCUNHO")
+                            estado = EstadoRecomendacao::NaoRascunho;
+                    }
+                    catch (...)
+                    {
+                        trans->rollback();
+                        errorCallback(failure("Failed to read Recomendacao deletion guard"));
+                        return;
+                    }
+                    if (estado != EstadoRecomendacao::Ok) { encerrar(trans, estado, callback); return; }
+                    // 2. Items: status, tenant and link repeated in the statement.
+                    trans->execSqlAsync(
+                        "WITH entrada(academia,recomendacao,instrutor_ator,usuario_ator) AS (VALUES (?,?,?,?)) "
+                        "DELETE FROM recomendacao_item WHERE recomendacao_id=(SELECT recomendacao FROM entrada) "
+                        "AND EXISTS (SELECT 1 FROM entrada e JOIN recomendacao r ON r.id=e.recomendacao "
+                        "JOIN aluno al ON al.id=r.aluno_id JOIN usuario u ON u.id=al.usuario_id "
+                        "WHERE r.status='RASCUNHO' AND u.academia_id=e.academia AND " + gate + ")",
+                        [trans, academiaId, id, instrutorAtor, usuarioAtor, callback, errorCallback]
+                        (const drogon::orm::Result &)
+                        {
+                            // 3. Header: only a draft is deleted; no row means the condition was lost.
+                            trans->execSqlAsync(
+                                "WITH entrada(academia,recomendacao,instrutor_ator,usuario_ator) "
+                                "AS (VALUES (?,?,?,?)) "
+                                "DELETE FROM recomendacao WHERE id=(SELECT recomendacao FROM entrada) "
+                                "AND status='RASCUNHO' AND EXISTS (SELECT 1 FROM entrada e "
+                                "JOIN aluno al ON al.id=recomendacao.aluno_id JOIN usuario u ON u.id=al.usuario_id "
+                                "WHERE u.academia_id=e.academia AND " + gate + ") RETURNING id",
+                                [trans, callback, errorCallback](const drogon::orm::Result &deleted)
+                                {
+                                    if (deleted.empty())
+                                    { encerrar(trans, EstadoRecomendacao::Conflito, callback); return; }
+                                    // The response waits for COMMIT.
+                                    responderNoCommit(trans, ResultadoRecomendacao{}, callback, errorCallback);
+                                }, errorCallback, academiaId, id, instrutorAtor, usuarioAtor);
+                        }, errorCallback, academiaId, id, instrutorAtor, usuarioAtor);
+                }, errorCallback, academiaId, id, instrutorAtor, usuarioAtor);
+        }, drogon::orm::TransactionType::Immediate);
+}
 }

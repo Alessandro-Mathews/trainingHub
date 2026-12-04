@@ -207,6 +207,16 @@ assert.equal(e('exercicios-group-filter').children.filter(node=>node.tagName==='
 assert.match(rows()[2].textContent,/Inativo/);
 assert.equal(e('create-exercicio').hidden,false);assert.equal(e('create-exercicio').disabled,false);
 assert.equal(e('exercicios-actions-header').hidden,false);assert.equal(manageButtons().length,6);
+// TH-67: "Ver execução" in the name cell (YouTube search, new tab, no opener/referrer), also for INSTRUTOR.
+for(const actor of [admin,{...admin,role:'INSTRUTOR'}]){
+  await setup(catalog(),actor);
+  assert.deepEqual(rows().map(row=>row.children[0].querySelectorAll('a').map(link=>[link.textContent,link.getAttribute('href'),
+    link.getAttribute('target'),link.getAttribute('rel')])[0]),
+    [['Ver execução','https://www.youtube.com/results?search_query=Supino%20Inclinado%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer'],
+     ['Ver execução','https://www.youtube.com/results?search_query=Abd%C3%B4men%20Crunch%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer'],
+     ['Ver execução','https://www.youtube.com/results?search_query=Remada%20Curvada%20execu%C3%A7%C3%A3o','_blank','noopener noreferrer']]);
+  assert(!calls.some(call=>call.url.includes('youtube')),'No request to YouTube');
+}
 await setup([]);
 assert.match(e('exercicios-state').textContent,/Nenhum exercício cadastrado/);assert.equal(e('exercicios-empty-create').disabled,false);
 for(const [mode,message] of [[500,/servidor/],['network',/conectar/],[403,/Sem permissão/]]){

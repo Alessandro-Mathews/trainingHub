@@ -178,6 +178,23 @@ export function putWithoutBody(path) {
   return requestJson(path, 'PUT');
 }
 
+// TH-67: "Ver execução" opens a YouTube search in a new tab. Only the exercise name is
+// sent, URL-encoded; the opener and referrer are not shared with the external site.
+export function execucaoUrl(nome) {
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${nome} execução`)}`;
+}
+
+export function videoLink(nome, className = 'btn btn-link px-0 exercicio-video') {
+  const link = document.createElement('a');
+  link.className = className;
+  link.setAttribute('href', execucaoUrl(nome));
+  link.setAttribute('target', '_blank');
+  link.setAttribute('rel', 'noopener noreferrer');
+  link.setAttribute('aria-label', `Ver execução de ${nome} no YouTube (abre em nova aba)`);
+  link.textContent = 'Ver execução';
+  return link;
+}
+
 export function parseAcademiaCode(value) {
   return parseId(value);
 }

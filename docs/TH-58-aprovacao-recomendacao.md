@@ -72,8 +72,11 @@ Os itens não guardam snapshot de nome ou grupo. A leitura usa o exercício
 atual, como a referência viva da TH-46. Um exercício inativado depois do
 rascunho aparece com `"ativo": false` e bloqueia a aprovação.
 
-Recomendações não têm DELETE: a rejeição é a desativação. Itens de rascunho são
-removidos fisicamente, como as associações da TH-45.
+Recomendações decididas (APROVADA ou REJEITADA) não têm DELETE: são histórico, e
+a rejeição faz o papel de desativação. Só um **RASCUNHO** pode ser excluído
+fisicamente, com os seus itens (TH-68, abaixo). Um rascunho ainda não gerou
+treino nem decisão. Itens de rascunho também são removidos fisicamente, como as
+associações da TH-45.
 
 ## Rotas
 
@@ -249,6 +252,43 @@ vazio (`null` equivale a ausente). É um único `UPDATE ... WHERE status='RASCUN
 Responde 200 com a recomendação completa (`status: "REJEITADA"`). Não cria
 treino. Já decidida → 409; inacessível → 404.
 
+### `DELETE /api/recomendacoes/{id}` — excluir rascunho (TH-68)
+
+Exclui fisicamente um RASCUNHO e todos os seus itens. Sem body e sem query.
+Responde 204 sem corpo.
+
+A FK `recomendacao_item.recomendacao_id` é `ON DELETE RESTRICT` (migration 014,
+que não muda). Por isso o Repository apaga os itens antes, na mesma transação
+`BEGIN IMMEDIATE`:
+
+1. **Guarda** com o gate de tenant e vínculo. Sem linha → 404. Status diferente
+   de RASCUNHO → 409.
+2. `DELETE FROM recomendacao_item`, condicionado a `status='RASCUNHO'`, tenant e
+   vínculo no próprio statement.
+3. `DELETE FROM recomendacao ... WHERE status='RASCUNHO' AND <tenant e vínculo>
+   RETURNING id`. Se nenhuma linha sair: rollback e 409.
+4. A resposta só sai depois do COMMIT.
+
+| HTTP | Condição |
+|---|---|
+| 204 | Rascunho e itens excluídos |
+| 400 | Query, body ou id inválido |
+| 401 | Sem sessão |
+| 403 | ALUNO, perfil desconhecido, Instrutor sem cadastro ou inelegível |
+| 404 | Inexistente, de outra academia ou de Aluno sem vínculo com o Instrutor |
+| 409 | APROVADA ou REJEITADA (histórico; a aprovada gerou treino); condição perdida na escrita |
+
+Nada fora de `recomendacao` e `recomendacao_item` muda: treinos, composição e
+atribuições ficam intactos.
+
+**Corrida com aprovar ou rejeitar:** com `connection_number: 1`, as transações se
+serializam e um dos lados vence.
+
+- A exclusão vence: a aprovação não encontra a recomendação → 404.
+- A aprovação vence: a exclusão encontra APROVADA → 409.
+- Com a rejeição (um único `UPDATE` condicionado), quem perde recebe 404 ou 409
+  pela mesma lógica.
+
 ### `GET /api/me/alunos` — Alunos do Instrutor da sessão
 
 Somente INSTRUTOR elegível. Lista os Alunos com vínculo **atual** com ele, em
@@ -280,7 +320,8 @@ passa de 5×29 para **5×32**, com os `static_assert` de tamanho e de ordem.
 | `RecomendacoesManage` | sim | sim | sim (só Alunos vinculados) | não | não |
 | `AlunosVinculadosSelfRead` | não | não | sim | não | não |
 
-`RecomendacoesManage` cobre salvar, ajustar, remover item, aprovar e rejeitar.
+`RecomendacoesManage` cobre salvar, ajustar, remover item, aprovar, rejeitar e
+excluir rascunho (TH-68). A TH-68 não cria Operation nova; a matriz continua 5×32.
 O Controller checa a Operation; o Service repete a checagem. O Instrutor é
 resolvido por `instrutor.usuario_id` e pela academia da sessão
 (`TreinoRepository::buscarInstrutorPorUsuario`). Sem cadastro ou inelegível → 403.
@@ -334,7 +375,10 @@ body) → 403 do Instrutor sem cadastro → 404 de acesso → 400/409 de estado.
   - duas aprovações simultâneas e aprovar/rejeitar simultâneos (exatamente um vence);
   - rascunho vazio;
   - Aluno inelegível;
-  - listas e `listarAlunosDoInstrutor`.
+  - listas e `listarAlunosDoInstrutor`;
+  - TH-68: exclusão de rascunho com itens; tenant, vínculo e identidade do
+    Instrutor (404); aprovada e rejeitada não são excluídas; excluir e aprovar
+    simultâneos (exatamente um vence).
 - **`tests/recomendacao_aprovacao_integration.py`:** servidor real, SQLite
   temporário, `connection_number: 1`. Cobre:
   - fluxo completo pela API;
@@ -347,7 +391,12 @@ body) → 403 do Instrutor sem cadastro → 404 de acesso → 400/409 de estado.
   - JSON e query estritos;
   - int64 acima de 2^53;
   - a preview continua sem escrita;
-  - guard de SHA-256 do banco persistente.
+  - guard de SHA-256 do banco persistente;
+  - TH-68: `DELETE /api/recomendacoes/{id}` com 204 (itens apagados, treinos
+    intactos), 409 para aprovada e rejeitada, 404 para outra academia, Instrutor
+    não vinculado e id inexistente, 403 para ALUNO, perfil desconhecido e
+    Instrutor sem cadastro, 401 sem sessão, 400 para query, body e id inválido,
+    e a corrida excluir × aprovar (`[200, 409]` ou `[204, 404]`).
 - **Auth:**
   - `tests/auth_integration.py` confere `instrutorId` para os quatro perfis. O
     cadastro de Instrutor existe nos quatro casos, mas só INSTRUTOR o expõe, com
@@ -371,6 +420,18 @@ Nesta máquina foram executados:
 
 Build, CTest e as suítes HTTP rodam só no GitHub Actions. Esta seção deve
 receber o resultado do CI antes do merge.
+
+TH-68: os 19 statements do `RecomendacaoRepository` (16 + 3 da exclusão) foram
+preparados de novo contra as migrations 001–014, com 0 falhas. Uma simulação
+do fluxo de exclusão também passou: gate, status, itens antes do cabeçalho,
+RESTRICT da FK e `foreign_key_check`.
+
+## Histórico
+
+| TH | Mudança |
+|---|---|
+| TH-58 | Rascunho, consulta, ajuste, aprovação e rejeição; `GET /api/me/alunos`; `instrutorId` no `/me` |
+| TH-68 | `DELETE /api/recomendacoes/{id}`: exclusão física de RASCUNHO e itens, sem migration nova nem Operation nova |
 
 ## Limites conhecidos
 

@@ -658,3 +658,29 @@ textarea.form-control { min-height: 96px; }
   .th-icon, .nav-symbol, .menu-toggle > span, #logout-button::before { forced-color-adjust: none; background-color: CanvasText; }
   .nav-item.active { outline: 2px solid Highlight; }
 }
+
+/* TH-67: ajustes de experiencia (bloco isolado; a repaginacao da TH-66 pode absorve-lo). */
+.auth-footer a { color: var(--th-green-text); font-weight: 600; font-size: .8rem; }
+.exercicio-video { min-height: 44px; display: inline-flex; align-items: center; color: var(--th-green-text); font-size: .84rem; }
+.meu-treino-feito { min-height: 32px; display: flex; align-items: center; gap: 8px; }
+.meu-treino-feito .form-check-input { width: 1.4em; height: 1.4em; margin: 0; }
+.meu-treino-checklist { display: grid; gap: 8px; justify-items: start; }
+.meu-treino-checklist p { margin: 0; }
+.recomendacao-dia-incompleto { font-style: normal; font-weight: 600; color: #92400e; }
+.inicio-page { background: var(--th-background); color: var(--th-primary); }
+.inicio-container { width: 100%; max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+.inicio-hero { background: var(--th-primary); color: var(--th-white); padding: 40px 0 48px; border-bottom: 4px solid var(--th-success); }
+.inicio-hero .eyebrow { color: var(--th-muted); margin: 32px 0 8px; }
+.inicio-hero h1 { font-size: clamp(1.8rem, 6vw, 2.8rem); font-weight: 700; margin: 0 0 16px; }
+.inicio-brand { display: flex; align-items: center; gap: 12px; font-size: 1.2rem; font-weight: 700; }
+.inicio-lead { max-width: 640px; font-size: 1.05rem; line-height: 1.6; color: var(--th-light); }
+.inicio-cta { min-height: 44px; padding: 10px 28px; font-weight: 600; }
+.inicio-section { padding: 36px 0 0; }
+.inicio-section h2 { font-size: 1.35rem; font-weight: 700; margin-bottom: 12px; }
+.inicio-section > p { max-width: 760px; line-height: 1.7; color: var(--th-secondary-text); }
+.inicio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; padding: 0; margin: 0; list-style: none; }
+.inicio-grid .panel { padding: 20px; border-top: 3px solid var(--th-success); }
+.inicio-grid h3 { font-size: 1rem; font-weight: 700; }
+.inicio-grid p { margin: 0; font-size: .9rem; line-height: 1.6; color: var(--th-secondary-text); }
+.inicio-final { padding-bottom: 12px; }
+.inicio-page .content-footer { margin-bottom: 24px; }

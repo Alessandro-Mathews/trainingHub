@@ -13,6 +13,10 @@ let closing = false;
 let ready = false;
 let denied = false;
 let planos = new Map();
+// TH-67: active students per plano, counted from GET /api/matriculas (ATIVA only, one per
+// student). undefined: not read yet; null: unavailable. The plan list never waits for it.
+let ativos;
+const contadores = new Map();
 let dialog = null;
 let pending = null;
 const openers = new Map();
@@ -112,8 +116,43 @@ function cell(label, value) {
   return td;
 }
 
+export function contarAtivos(matriculas) {
+  if (!Array.isArray(matriculas) || !matriculas.every((value) => value !== null && typeof value === 'object'
+    && parseId(value.plano_id) !== null && parseId(value.aluno_id) !== null && typeof value.situacao === 'string')) return null;
+  const alunos = new Map();
+  for (const value of matriculas) {
+    if (value.situacao !== 'ATIVA') continue;
+    if (!alunos.has(value.plano_id)) alunos.set(value.plano_id, new Set());
+    alunos.get(value.plano_id).add(value.aluno_id);
+  }
+  return new Map([...alunos].map(([plano, set]) => [plano, set.size]));
+}
+
+function ativosText(id) {
+  if (ativos === undefined) return 'Consultando...';
+  if (ativos === null) return 'Indisponível';
+  return String(ativos.get(id) ?? 0);
+}
+
+function paintAtivos() {
+  for (const [id, span] of contadores) span.textContent = ativosText(id);
+}
+
+async function loadAtivos(token) {
+  try {
+    const counts = contarAtivos(await getJson('/api/matriculas'));
+    if (token !== generation) return;
+    ativos = counts;
+  } catch (error) {
+    if (token !== generation || sessionExpired(error)) return;
+    ativos = null;
+  }
+  paintAtivos();
+}
+
 function render() {
   const rows = document.createDocumentFragment();
+  contadores.clear();
   for (const plano of planos.values()) {
     const row = document.createElement('tr');
     row.append(cell('Nome', plano.nome));
@@ -135,6 +174,9 @@ function render() {
     }
     row.append(description, cell('Valor', formatarValor(plano.valor_centavos)),
       cell('Duração', `${plano.duracao_dias} ${plano.duracao_dias === '1' ? 'dia' : 'dias'}`));
+    const alunosAtivos = cell('Alunos ativos', ativosText(plano.id));
+    contadores.set(plano.id, alunosAtivos.children[1]);
+    row.append(alunosAtivos);
     const status = cell('Status', '');
     const badge = status.children[1];
     badge.className = `status-badge${plano.ativo ? '' : ' inactive'}`;
@@ -205,7 +247,10 @@ export async function loadPlanos() {
     planos = records;
     ready = true;
     denied = false;
+    ativos = undefined;
     render();
+    // Started only after the plans arrive, so the list never depends on the enrollments.
+    loadAtivos(token);
   } catch (error) {
     if (generation === token && !sessionExpired(error)) listError(error);
   } finally {
