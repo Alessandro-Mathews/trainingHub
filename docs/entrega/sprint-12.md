@@ -15,7 +15,7 @@ Integrantes:
 - Alessandro Mathews Cardoso Dornelas dos Santos
 - Eduardo Rafael Silva Santos
 - Gabryella Tainá Melo Silva
-- Luis Gabriel da Silva Araujo
+- Luis Gabriel da Silva Araújo
 - Victhor Emanuel Soares Brito
 
 ## Descrição da versão final
@@ -339,12 +339,12 @@ Sequência e tempos:
 | 1 | Abertura | Alessandro Mathews Cardoso Dornelas dos Santos | 0:40 | | |
 | 2 | Problema | Eduardo Rafael Silva Santos | 1:00 | | |
 | 3 | Solução e perfis | Eduardo Rafael Silva Santos | 1:00 | | |
-| 4 | Arquitetura | Luis Gabriel da Silva Araujo | 1:20 | | |
+| 4 | Arquitetura | Luis Gabriel da Silva Araújo | 1:20 | | |
 | 5 | Tecnologias e qualidade | Gabryella Tainá Melo Silva | 0:50 | | |
 | 6 | Funcionamento: gestão | Victhor Emanuel Soares Brito | 1:40 | | |
 | 7 | Componente de otimização | Alessandro Mathews Cardoso Dornelas dos Santos | 2:10 | | |
 | 8 | Área do aluno | Gabryella Tainá Melo Silva | 0:40 | | |
-| 9 | Encerramento | Luis Gabriel da Silva Araujo (com todos) | 0:30 | | |
+| 9 | Encerramento | Luis Gabriel da Silva Araújo (com todos) | 0:30 | | |
 | | **Total** | | **9:50** | | |
 
 Falas por integrante:
@@ -354,7 +354,7 @@ Falas por integrante:
 | Alessandro Mathews Cardoso Dornelas dos Santos | 1, 7 | 2:50 | |
 | Eduardo Rafael Silva Santos | 2, 3 | 2:00 | |
 | Gabryella Tainá Melo Silva | 5, 8 | 1:30 | |
-| Luis Gabriel da Silva Araujo | 4, 9 | 1:50 | |
+| Luis Gabriel da Silva Araújo | 4, 9 | 1:50 | |
 | Victhor Emanuel Soares Brito | 6 | 1:40 | |
 
 Problemas encontrados:

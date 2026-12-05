@@ -10,7 +10,8 @@ O enunciado oficial da Sprint 12 é a fonte principal e prevalece sobre a TH-62.
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| `entrega.json` | Dados da capa (grupo, projeto, curso, turma, disciplina, instituição, professores, integrantes, local e data) e ordem das partes. |
+| `entrega.json` | Dados da capa (grupo, projeto, subtítulo, curso, turma, disciplina e disciplina integrada, instituição, professores, integrantes, cidade e ano) e ordem das partes. |
+| `traininghub-simbolo.png` | Símbolo do logo sobre fundo transparente, usado na capa. Derivado de `public/images/traininghub-logo.png`: fundo escuro removido e "T" em azul-marinho (#0F172A). |
 | `sprint-01.md` a `sprint-11.md` | Uma seção por Sprint, seguindo os itens "O documento deverá incluir" de cada enunciado. |
 | `sprint-12.md` | Versão final: descrição, evidências, correções de bugs, code freeze, repositório, vídeos, modelo de registro do ensaio e ajustes finais. |
 

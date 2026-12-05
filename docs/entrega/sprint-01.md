@@ -20,7 +20,7 @@ Integrantes:
 - Alessandro Mathews Cardoso Dornelas dos Santos
 - Eduardo Rafael Silva Santos
 - Gabryella Tainá Melo Silva
-- Luis Gabriel da Silva Araujo
+- Luis Gabriel da Silva Araújo
 - Victhor Emanuel Soares Brito
 
 ## Escolha do tema e definição do problema
@@ -248,7 +248,7 @@ Gabryella Silva: documentação (manuais, PDF das Sprints) e produção/edição
 
 Eduardo Santos: responsável pela área de Interface Web (TH-49, TH-50, TH-59 designadas no Jira); validação manual das telas e apresentação do tour do sistema.
 
-Luis Gabriel Araujo: responsável pela área de Testes e Qualidade (TH-51, TH-55, TH-58 designadas no Jira); condução do checklist do ensaio e apresentação dos testes.
+Luis Gabriel Araújo: responsável pela área de Testes e Qualidade (TH-51, TH-55, TH-58 designadas no Jira); condução do checklist do ensaio e apresentação dos testes.
 
 Observação: na fase final, a implementação concentrou-se no Tech Lead; os demais integrantes assumiram documentação, validação, vídeos, ensaio e entrega.
 

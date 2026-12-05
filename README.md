@@ -299,5 +299,5 @@ trainingHub/
 - Alessandro Mathews Cardoso Dornelas dos Santos
 - Eduardo Rafael Silva Santos
 - Gabryella Tainá Melo Silva
-- Luis Gabriel da Silva Araujo
+- Luis Gabriel da Silva Araújo
 - Victhor Emanuel Soares Brito
