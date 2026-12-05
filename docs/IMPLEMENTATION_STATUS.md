@@ -3,6 +3,8 @@
 Estado em **04/12/2026**, na `main` no commit `a2e60f9` (merge do PR #47, TH-66), mais a
 documentação da TH-62. O CI desse commit passou
 ([execução 47403965658](https://github.com/Alessandro-Mathews/trainingHub/actions/runs/47403965658)).
+A versão final é a tag `v1.0.0`, no commit `dee7f12` (merge do PR #48, TH-62), com
+[CI verde](https://github.com/Alessandro-Mathews/trainingHub/actions/runs/47460028666) e [release](https://github.com/Alessandro-Mathews/trainingHub/releases/tag/v1.0.0).
 Este documento resume o que existe. Os contratos detalhados estão
 nos `docs/TH-*.md`, e a visão técnica no [Manual Técnico](manual-tecnico.md).
 
@@ -18,7 +20,7 @@ nos `docs/TH-*.md`, e a visão técnica no [Manual Técnico](manual-tecnico.md).
 | Testes | 11 testes CTest; 32 suítes Python (19 HTTP, 12 de interface, 1 fluxo integrado) |
 | CI | GitHub Actions em todo PR e push na `main`; publica o pacote Windows como artefato |
 | Documentação | README, Manual do Usuário, Manual Técnico, roteiro de demonstração, limitações e roadmap, seções das Sprints (TH-62) |
-| Versão final | Tag `v1.0.0` ainda não criada |
+| Versão final | Tag `v1.0.0` em `dee7f12`, com release e pacote Windows anexado |
 
 ## Módulos
 
@@ -82,11 +84,6 @@ Também foram testados:
 
 ## Pendências para a entrega final
 
-- Tag `v1.0.0`, com o pacote do CI anexado à release.
-- Print da execução do CI da tag `v1.0.0` (Sprint 12). Os demais prints foram capturados
-  em 04/12/2026, com a `main` em `a2e60f9`.
-- Itens `[PREENCHER]` da entrega: número do grupo, nº do PR da TH-62, commit da tag, links
-  do CI da tag e da release.
 - Gravação dos dois vídeos e registro do ensaio cronometrado (Sprint 12).
 
 Code freeze: 04/12/2026, 16:01, no commit `a2e60f9`. O build local foi restaurado em
