@@ -1,67 +1,95 @@
-﻿# TrainingHub - Status de Implementação
+﻿# TrainingHub — Status de Implementação
 
-## Etapa atual
+Estado em **04/12/2026**, na `main` no commit `a2e60f9` (merge do PR #47, TH-66), mais a
+documentação da TH-62. O CI desse commit passou
+([execução 47403965658](https://github.com/Alessandro-Mathews/trainingHub/actions/runs/47403965658)).
+Este documento resume o que existe. Os contratos detalhados estão
+nos `docs/TH-*.md`, e a visão técnica no [Manual Técnico](manual-tecnico.md).
 
-Base inicial do módulo Academia: leitura assíncrona com separação Controller → Service → Repository → Drogon ORM → SQLite.
+## Resumo
+
+| Item | Situação |
+| --- | --- |
+| Módulos de negócio | Todos implementados e integrados (tabela abaixo) |
+| Banco | 14 migrations (`001` a `014`), 14 tabelas |
+| API | 67 rotas REST/JSON, sessão de servidor, autorização em 32 operações |
+| Interface | 11 telas, com a repaginação visual e o menu por perfil da TH-66 |
+| Componente avançado | Motor de recomendação integrado (TH-52 a TH-59, TH-68) |
+| Testes | 11 testes CTest; 32 suítes Python (19 HTTP, 12 de interface, 1 fluxo integrado) |
+| CI | GitHub Actions em todo PR e push na `main`; publica o pacote Windows como artefato |
+| Documentação | README, Manual do Usuário, Manual Técnico, roteiro de demonstração, limitações e roadmap, seções das Sprints (TH-62) |
+| Versão final | Tag `v1.0.0` ainda não criada |
+
+## Módulos
+
+| Módulo | API | Tela | THs | Na `main` desde |
+| --- | --- | --- | --- | --- |
+| Academias e saúde | `GET /api/academias`, `/api/health`, `/api/health/database` | Dashboard, Academias | estrutura inicial (API, 30/09), TH-21 (telas, 28/10) | 30/09/2026 |
+| Perfis | CRUD `/api/perfis` | — ("Em breve") | TH-20 | 17/10/2026 |
+| Autenticação | `/api/auth/login`, `/me`, `/logout` | Login | TH-24, TH-28 | 20/10/2026 |
+| Usuários | `/api/usuarios` (criar, listar, editar, status) | Via Alunos e Instrutores | TH-19, TH-63 | 27/10/2026 |
+| Autorização | `AuthorizationService` + `AuthorizationGuard` | — | TH-25, TH-34 | 02/11/2026 |
+| Alunos e instrutores | `/api/alunos`, `/api/instrutores`, vínculo, `/api/me/alunos` | Alunos, Instrutores | TH-26, TH-27, TH-30 a TH-35, TH-58 | 07/11/2026 |
+| Planos | `/api/planos` | Planos | TH-36, TH-39 | 26/11/2026 |
+| Matrículas | `/api/matriculas`, cancelamento, `/api/me/matriculas` | Matrículas, Minhas matrículas | TH-37, TH-38, TH-40 a TH-42 | 26/11/2026 |
+| Exercícios | `/api/exercicios` | Exercícios | TH-43, TH-48 | 29/11/2026 |
+| Treinos e composição | `/api/treinos`, `/api/treinos/{id}/exercicios` | Treinos | TH-44, TH-45, TH-49 | 30/11/2026 |
+| Atribuição de treino | `/api/alunos/{id}/treino`, `/api/me/treino` | Meu treino (sem tela de atribuição manual) | TH-46, TH-50 | 30/11/2026 |
+| Restrições do aluno | `/api/alunos/{id}/restricoes` | Exibidas em Recomendações (sem tela própria) | TH-47 | 02/12/2026 |
+| Motor de recomendação | prévia, rascunho, ajuste, aprovação, rejeição, exclusão | Recomendações | TH-52 a TH-59, TH-68 | 02/12/2026 |
+| Importação JSON | `tools/importar_dados.py` (usa a API) | — | TH-64 | 03/12/2026 |
+| Experiência | cronômetro, checklist, "Ver execução", página de apresentação | Meu treino, Recomendações, `/inicio.html` | TH-65, TH-67 | 03/12/2026 |
+| Repaginação visual | design tokens, Dashboard com contadores e Panorama, menu por perfil, coluna Instrutor, séries e progresso por dia, −30 s / +30 s, "▶ Vídeo" | todas | TH-66 | 04/12/2026 |
+| Criação do banco | `tools/inicializar_banco.py` | — | TH-62 | branch da TH-62 |
 
 ## Ambiente
 
-- Sistema: Windows + MSYS2 UCRT64
-- Linguagem: C++20
-- Compilador: GCC/G++ 16.2.0
-- Build system: CMake 4.4.3
-- Gerador CMake: Ninja
-- Gerenciador de dependências: vcpkg em C:/Projetos/vcpkg
-- Triplet: x64-mingw-dynamic
-- Framework backend: Drogon 1.9.13, compilado com ORM + SQLite
-- Banco: SQLite integrado ao Drogon, DbClient `default`
-- Banco local: `./data/traininghub.db`
+- Windows 11, MSYS2 UCRT64 (GCC, CMake, Ninja), C++20.
+- vcpkg `x64-mingw-dynamic`:
+  - o CI usa o modo manifest, fixado no commit `e456309`;
+  - a máquina local usa o modo clássico em `C:\Projetos\vcpkg`.
+- Drogon 1.9.13 (ORM + SQLite), SQLite, Argon2.
+- Servidor em `127.0.0.1:8080`; banco em `./data/traininghub.db`, com
+  `connection_number: 1`.
+- **Build local bloqueado** desde o incidente do vcpkg (TH-52 a TH-57): as entregas
+  seguintes foram validadas com o pacote gerado pelo CI. Ver o
+  [registro na Sprint 12](entrega/sprint-12.md#incidente-do-vcpkg-ambiente-de-build).
 
-## Concluído
+## Validação do Início rápido (TH-62, 04/12/2026)
 
-- Integração CMake + vcpkg + GCC + Drogon validada.
-- Servidor configurado em `127.0.0.1:8080`.
-- Estrutura `include/traininghub` utilizada para headers públicos.
-- Migration `001_initial_schema.sql` criada, aplicada e validada.
-- Tabelas `academia`, `perfil` e `usuario` existentes.
-- Foreign keys de `usuario` para `academia` e `perfil` verificadas; `PRAGMA foreign_key_check` sem violações.
-- Endpoint `GET /api/health` implementado e validado.
-- Endpoint `GET /api/health/database` validado com `SELECT 1` pelo Drogon ORM.
-- Model `Academia` criado, com ID de 64 bits e campos anuláveis representados por `std::optional<std::string>`.
-- `AcademiaRepository::findAll` consulta os sete campos da tabela, ordenados por ID, usando callbacks assíncronos.
-- `AcademiaService::listAll` delega a leitura ao Repository.
-- `GET /api/academias` implementado com conversão para JSON somente no Controller.
-- CMake atualizado com os novos arquivos de implementação.
-- Banco, arquivos auxiliares SQLite, builds, DLLs e executáveis cobertos pelo `.gitignore`.
+O Início rápido do [README](../README.md#início-rápido-sem-compilar) foi seguido do
+zero, numa pasta temporária, com uma cópia do pacote do CI
+(`C:\Projetos\traininghub-bin-final`). O banco de desenvolvimento não foi usado.
 
-## Contrato de GET /api/academias
+| # | Passo | Resultado |
+| --- | --- | --- |
+| 1 | `tools/inicializar_banco.py` | 14 migrations aplicadas; academia 1 e ADMIN criados; hash `$argon2id$v=19$m=65536,t=3,p=1$` |
+| 2 | Subir `traininghub.exe` | `/api/health/database` 200 |
+| 3 | Login do ADMIN | 200; `/api/auth/me` com `role` ADMIN |
+| 4 | Criar instrutor e aluno (`aluno@exemplo.com`) com as mesmas chamadas das telas; vincular | 201, 201, 200 |
+| 5 | `tools/importar_dados.py tools/dados-demo.json` | Código 0, 0 erros. Resultado: 33 exercícios, 3 planos, 2 treinos, restrição de Ombros e "Treino A — Iniciante" atribuído |
+| 6 | Matrícula no plano Mensal | 201 |
+| 7 | INSTRUTOR gera recomendação (3 dias × 4 exercícios) | 201 RASCUNHO, pontuação 200, 12 itens, nenhum de Ombros |
+| 8 | INSTRUTOR aprova | 200 APROVADA; treino criado e atribuído |
+| 9 | ALUNO consulta | Meu treino com o treino aprovado, 12 exercícios nos dias 1 a 3; matrícula ATIVA; `/api/alunos` 403 |
+| 10 | Banco ao final | `integrity_check` ok; `foreign_key_check` sem violações |
 
-Sucesso: HTTP 200 com array JSON, ordenado por `id`. Sem registros, retorna `[]`.
-Cada objeto contém `id`, `nome`, `cnpj`, `email`, `telefone`, `ativo` e `criado_em`.
-Campos SQL NULL permanecem `null` no JSON. `ativo` é booleano; `criado_em` preserva o texto do SQLite.
-Erro de banco: HTTP 500 com `{"message":"Erro ao listar academias."}`. Detalhes ficam no log do servidor.
-Os callbacks HTTP são copiados para os caminhos de sucesso e erro, sem movimentação dupla.
+Também foram testados:
 
-## Validação executada
+- a recusa do script quando o banco já existe, sem alterar o arquivo;
+- a recusa de senha vazia, sem deixar arquivo;
+- o login com senha errada: 401.
 
-- `cmake --build build` concluído com sucesso, usando GCC/MSYS2 UCRT64 e a configuração existente.
-- Banco existente inspecionado em modo somente leitura: tabelas e foreign keys verificadas.
-- Teste HTTP isolado em `127.0.0.1:18080`, com banco temporário criado pela migration existente.
-- Health e conexão de banco retornaram HTTP 200.
-- Listagem vazia, registros completos, campos NULL, string vazia, ID de 64 bits, ordem por ID, booleanos e data verificados.
-- Falha SQL simulada somente no banco temporário retornou HTTP 500 com mensagem genérica.
+## Pendências para a entrega final
 
-## Testes manuais
+- Tag `v1.0.0`, com o pacote do CI anexado à release.
+- Print da execução do CI da tag `v1.0.0` (Sprint 12). Os demais prints foram capturados
+  em 04/12/2026, com a `main` em `a2e60f9`.
+- Itens `[PREENCHER]` da entrega: número do grupo, nº do PR da TH-62, commit da tag, links
+  do CI da tag e da release.
+- Gravação dos dois vídeos e registro do ensaio cronometrado (Sprint 12).
 
-1. Na raiz `trainingHub`, disponibilize `C:/msys64/ucrt64/bin` no PATH e execute `cmake --build build`.
-2. Execute `./build/traininghub.exe` a partir da raiz, onde estão `config.json` e `data/`.
-3. Consulte `http://127.0.0.1:8080/api/health`: espere HTTP 200 e status `ok`.
-4. Consulte `http://127.0.0.1:8080/api/health/database`: espere HTTP 200 e database `connected`.
-5. Consulte `http://127.0.0.1:8080/api/academias`: espere HTTP 200 com array, possivelmente vazio.
-6. Em banco de teste com registros, confira os sete campos, ordem por ID, `null` e valores booleanos.
-7. Para verificar HTTP 500, use uma instância isolada com banco de teste sem a tabela `academia`.
+Code freeze: 04/12/2026, 16:01, no commit `a2e60f9`. O build local foi restaurado em
+04/12/2026 (testes C++ compilados e executados com MSYS2 UCRT64).
 
-## Limites desta etapa
-
-Somente leitura de Academia. Autenticação, JWT, cadastro/login, outros módulos, frontend e CRUD completo não foram implementados.
-Configuração do Drogon e migration existente preservadas. Nenhuma biblioteca adicionada.
+As limitações do produto estão em [limitacoes-e-roadmap.md](limitacoes-e-roadmap.md).

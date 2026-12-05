@@ -1,0 +1,72 @@
+{
+  "grupo": "[PREENCHER: número do grupo]",
+  "projeto": "TrainingHub",
+  "subtitulo": "Sua evolução em um só lugar",
+  "curso": "Ciência da Computação",
+  "turma": "8NA",
+  "disciplina": "Fábrica de Software",
+  "instituicao": "Centro Universitário Maurício de Nassau — UNINASSAU",
+  "professores": [
+    "Pryscilla de Barros Goncalves",
+    "Antenor Jorge Parnaiba da Silva"
+  ],
+  "local_data": "Recife – PE, dezembro de 2026",
+  "repositorio": "https://github.com/Alessandro-Mathews/trainingHub",
+  "integrantes": [
+    "Alessandro Mathews Cardoso Dornelas dos Santos",
+    "Eduardo Rafael Silva Santos",
+    "Gabryella Tainá Melo Silva",
+    "Luis Gabriel da Silva Araujo",
+    "Victhor Emanuel Soares Brito"
+  ],
+  "partes": [
+    {
+      "numero": 1,
+      "arquivo": "sprint-01.md"
+    },
+    {
+      "numero": 2,
+      "arquivo": "sprint-02.md"
+    },
+    {
+      "numero": 3,
+      "arquivo": "sprint-03.md"
+    },
+    {
+      "numero": 4,
+      "arquivo": "sprint-04.md"
+    },
+    {
+      "numero": 5,
+      "arquivo": "sprint-05.md"
+    },
+    {
+      "numero": 6,
+      "arquivo": "sprint-06.md"
+    },
+    {
+      "numero": 7,
+      "arquivo": "sprint-07.md"
+    },
+    {
+      "numero": 8,
+      "arquivo": "sprint-08.md"
+    },
+    {
+      "numero": 9,
+      "arquivo": "sprint-09.md"
+    },
+    {
+      "numero": 10,
+      "arquivo": "sprint-10.md"
+    },
+    {
+      "numero": 11,
+      "arquivo": "sprint-11.md"
+    },
+    {
+      "numero": 12,
+      "arquivo": "sprint-12.md"
+    }
+  ]
+}
