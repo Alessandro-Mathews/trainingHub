@@ -51,7 +51,7 @@ As imagens das telas estão marcadas para captura em `docs/img/manual-*.png`.
 | [README](../../README.md) | Visão geral, instalação, execução, testes, equipe |
 | [Sprint 1](sprint-01.md) | Problema, objetivos, requisitos, casos de uso, backlog, cronograma |
 | [Sprint 2](sprint-02.md) | Arquitetura, diagramas de classes, MER, modelo relacional |
-| [Roteiro de demonstração](../roteiro-demonstracao.md) | Apresentação de cerca de 10 minutos e plano B |
+| [Roteiro de demonstração](../roteiro-demonstracao.md) | Apresentação de 5 a 6 minutos, com as mesmas falas do vídeo 16:9, e plano B |
 | [Limitações e roadmap](../limitacoes-e-roadmap.md) | O que falta e os trabalhos futuros |
 | [Importação JSON](../importacao-json.md) | Formato e uso de `tools/importar_dados.py` |
 | `docs/TH-*.md` | Contrato, testes e revisão de cada entrega |
