@@ -4,7 +4,7 @@
 
 | Item | Valor |
 | --- | --- |
-| Grupo | [PREENCHER: número do grupo] |
+| Grupo | 67 |
 | Projeto | TrainingHub — gestão de academias |
 | Curso / turma | Ciência da Computação — 8NA |
 | Repositório | <https://github.com/Alessandro-Mathews/trainingHub> |
@@ -116,7 +116,8 @@ Situação no code freeze (04/12/2026, 16:01, commit `a2e60f9`):
 - [x] Repaginação visual (TH-66) integrada à `main` (PR #47).
 - [x] README, Manual do Usuário e Manual Técnico, escritos na TH-62 (só documentação e
   ferramentas; entram na `main` com o merge da TH-62).
-- [ ] Tag `v1.0.0`.
+- [x] Tag `v1.0.0` e release publicadas em 04/12/2026, depois do code freeze, no merge da
+  TH-62 (`dee7f12`, PR #48).
 - [ ] Vídeos 16:9 e 9:16.
 
 ## Evidências dos módulos
@@ -180,7 +181,9 @@ TH-66 (`docs/img/th66-*`) usam os dados de teste da suíte de interface e estão
 
 ### Qualidade
 
-![Execução do CI da tag v1.0.0 no GitHub Actions](../img/entrega-ci-v1.0.0.png)
+![CI do commit da tag v1.0.0 (dee7f12, merge do PR #48), com todos os passos verdes](../img/entrega-ci-v1.0.0.png)
+
+![Release v1.0.0 no GitHub, com o pacote Windows anexado](../img/entrega-release-v1.0.0.png)
 
 ## Registro das correções de bugs
 
@@ -227,15 +230,14 @@ Fonte: `docs/TH-52-57-motor-recomendacao.md`, seção "Build local (vcpkg)".
 | Commit do code freeze | `a2e60f9300b72e8db364722a2ce6320d5d93a911` (`main` depois da TH-66) |
 | CI do commit do code freeze | Verde: <https://github.com/Alessandro-Mathews/trainingHub/actions/runs/47403965658> |
 | Tag | `v1.0.0`, no merge da TH-62 na `main` (mesmo código de `a2e60f9`, com README e manuais) |
-| Commit da tag | [PREENCHER: hash completo do merge da TH-62 na `main`] |
-| Execução do CI na tag | [PREENCHER: link da execução no GitHub Actions] |
-| Release no GitHub | [PREENCHER: link da release v1.0.0] |
+| Commit da tag | `dee7f127e80e3c67c3548a56b79b180c22dd9c1b` (merge do PR #48, TH-62) |
+| Execução do CI no commit da tag | Verde: <https://github.com/Alessandro-Mathews/trainingHub/actions/runs/47460028666> |
+| Release no GitHub | <https://github.com/Alessandro-Mathews/trainingHub/releases/tag/v1.0.0>, publicada em 04/12/2026, com o pacote `TrainingHub-v1.0.0-windows-x64.zip` |
 
 Depois do code freeze, só entram correções de bugs críticos, cada uma em PR próprio,
 registrada na tabela de correções acima.
 
-Comandos para criar a tag (executados por um integrante, com a `main` atualizada e o
-CI verde):
+Comandos de referência para criar a tag (com a `main` atualizada e o CI verde):
 
 ```powershell
 git -C C:\Projetos\trainingHub fetch origin
@@ -244,7 +246,7 @@ git -C C:\Projetos\trainingHub push origin v1.0.0
 git -C C:\Projetos\trainingHub rev-parse v1.0.0^{commit}
 ```
 
-O último comando mostra o hash que vai na tabela.
+O último comando mostra o hash registrado na tabela.
 
 ## Repositório
 
@@ -315,7 +317,7 @@ Legenda sugerida para o Instagram:
 > Conheça o TrainingHub 💪 Gestão de academias com treino no celular, checklist do
 > dia, cronômetro de descanso e um motor que sugere a divisão semanal respeitando as
 > restrições de cada aluno — sempre com a aprovação do instrutor.
-> Projeto de Ciência da Computação, 8NA — UNINASSAU.
+> Projeto do Grupo 67 — Ciência da Computação, 8NA — UNINASSAU.
 > @pryscillabgoncalves @antenorparnaiba
 > #TrainingHub #CienciaDaComputacao #ProjetoIntegrador #Academia #Cpp
 
@@ -385,6 +387,6 @@ Mudanças feitas depois do sistema funcional completo, para a versão final:
 | TH-67 | Ajustes pós-ensaio: exclusão de rascunho e ajuste em modal nas recomendações, autoria e motivo da rejeição em destaque, aviso de dia incompleto, alunos ativos por plano, catálogo de demonstração com 33 exercícios, checklist do dia no Meu treino, links "Ver execução", página de apresentação. | #45 |
 | Fix pós-TH-67 | Suíte de interface ajustada ao servidor com a TH-68. | #46 |
 | TH-66 | Repaginação visual do frontend: identidade da TH-21 sobre design tokens, Dashboard novo, menu por perfil, coluna Instrutor, séries e progresso por dia, −30 s / +30 s, "▶ Vídeo". | #47 |
-| TH-62 | Documentação final: README, Manual do Usuário, Manual Técnico, roteiro de demonstração, limitações e roadmap, `tools/inicializar_banco.py` e as seções das Sprints. | [PREENCHER: nº do PR, após o merge] |
+| TH-62 | Documentação final: README, Manual do Usuário, Manual Técnico, roteiro de demonstração, limitações e roadmap, `tools/inicializar_banco.py` e as seções das Sprints. | #48 |
 
 Nenhuma correção de código entrou depois do code freeze (`a2e60f9`).

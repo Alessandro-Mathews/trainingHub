@@ -21,9 +21,8 @@ um quadro "Print pendente" com o caminho esperado.
 Os prints `manual-*`, `sprintNN-*` e `entrega-*` foram capturados em 04/12/2026 com o
 Chrome headless, a partir do pacote do CI com o `public/` da `main` (`a2e60f9`), num
 banco temporário com os dados de demonstração. Os prints de terminal mostram a saída
-real dos comandos. Falta:
-
-- `entrega-ci-v1.0.0.png`: execução do CI da tag `v1.0.0` (depende da tag).
+real dos comandos. Os prints `entrega-ci-v1.0.0.png` e `entrega-release-v1.0.0.png`
+vêm das páginas públicas do GitHub (CI do commit da tag e release `v1.0.0`).
 
 ## Regras de preenchimento
 

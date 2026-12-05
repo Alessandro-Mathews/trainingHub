@@ -111,6 +111,6 @@ Todos foram tratados nas TH-47 a TH-68 ou registrados em
 
 ## Pendências e próximos passos
 
-- Capturar os prints marcados no Manual do Usuário e nas Sprints.
-- Criar a tag `v1.0.0` com o pacote do CI.
+- Capturar os prints marcados no Manual do Usuário e nas Sprints. Feito em 04/12/2026.
+- Criar a tag `v1.0.0` com o pacote do CI. Feito em 04/12/2026 (Sprint 12).
 - Preencher os campos marcados para a equipe.

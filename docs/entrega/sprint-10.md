@@ -119,6 +119,6 @@ ajustes finais (TH-65, TH-67, TH-68 e o fix pós-TH-67) estão em
 
 ## Pendências e próximos passos
 
-- Criar a tag `v1.0.0` e anexar o pacote do CI à release.
+- Criar a tag `v1.0.0` e anexar o pacote do CI à release. Feito em 04/12/2026 (Sprint 12).
 - Preencher os campos marcados para a equipe neste documento.
 - Gravar os vídeos (Sprint 12).

@@ -13,7 +13,7 @@ registradas no repositório estão marcadas para a equipe preencher.
 | --- | --- |
 | Projeto | TrainingHub — gestão de academias |
 | Curso / turma | Ciência da Computação — 8NA |
-| Grupo | [PREENCHER: número do grupo] |
+| Grupo | 67 |
 
 Integrantes:
 

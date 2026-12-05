@@ -12,8 +12,8 @@ os dados de demonstração. **Nunca use o banco de desenvolvimento.**
 Siga o [Início rápido do README](../README.md#início-rápido-sem-compilar) numa pasta
 só para a demonstração, por exemplo `C:\TrainingHub-demo`:
 
-1. Extraia o pacote da versão final em `C:\TrainingHub-demo`: o anexo da release
-   `v1.0.0` ou, até ela existir, o artefato do CI da `main`.
+1. Extraia o pacote da versão final em `C:\TrainingHub-demo`: o anexo
+   `TrainingHub-v1.0.0-windows-x64.zip` da release `v1.0.0`.
 2. Crie o banco com `tools\inicializar_banco.py`:
    - academia "Academia Demo";
    - ADMIN `admin@exemplo.com`.
