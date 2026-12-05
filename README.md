@@ -74,7 +74,8 @@ Use o pacote Windows gerado pelo CI. Ele traz o `traininghub.exe`, as DLLs,
 
 1. **Baixe o pacote e o código.**
    - Pacote: o artefato `traininghub-windows-x64-<commit>` de uma execução verde do CI
-     (aba *Actions*), ou o anexo da release `v1.0.0`, quando ela for publicada. Extraia, por exemplo,
+     (aba *Actions*), ou o anexo `TrainingHub-v1.0.0-windows-x64.zip` da
+     [release `v1.0.0`](https://github.com/Alessandro-Mathews/trainingHub/releases/tag/v1.0.0). Extraia, por exemplo,
      em `C:\TrainingHub`.
    - Código (para os scripts de `tools/`): `git clone https://github.com/Alessandro-Mathews/trainingHub.git`
      ou o *Source code (zip)* da release.
