@@ -15,6 +15,7 @@ registradas no repositório estão marcadas para a equipe preencher.
 | Curso / turma | Ciência da Computação — 8NA |
 | Grupo | 67 |
 
+<!-- integrantes:inicio (no PDF, vira tabela com matrícula e papel se existir docs/entrega/integrantes.local.json) -->
 Integrantes:
 
 - Alessandro Mathews Cardoso Dornelas dos Santos
@@ -22,6 +23,7 @@ Integrantes:
 - Gabryella Tainá Melo Silva
 - Luis Gabriel da Silva Araújo
 - Victhor Emanuel Soares Brito
+<!-- integrantes:fim -->
 
 ## Escolha do tema e definição do problema
 

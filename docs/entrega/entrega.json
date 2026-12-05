@@ -14,6 +14,13 @@
   "cidade": "Recife – PE",
   "ano": "2026",
   "repositorio": "https://github.com/Alessandro-Mathews/trainingHub",
+  "papeis": {
+    "Alessandro Mathews Cardoso Dornelas dos Santos": "Scrum Master",
+    "Eduardo Rafael Silva Santos": "Interface Web",
+    "Gabryella Tainá Melo Silva": "Documentação e vídeos",
+    "Luis Gabriel da Silva Araújo": "Testes e Qualidade",
+    "Victhor Emanuel Soares Brito": "Tech Lead"
+  },
   "integrantes": [
     "Alessandro Mathews Cardoso Dornelas dos Santos",
     "Eduardo Rafael Silva Santos",

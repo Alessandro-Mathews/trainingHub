@@ -18,6 +18,11 @@ O PDF é impresso pelo Chrome headless. A numeração das páginas usa as margin
 de @page (Chrome 131 ou mais novo). Cada parte começa em página nova; o número de
 páginas de cada parte é medido numa primeira passada, e o sumário recebe a página
 inicial de cada Sprint.
+
+Matrículas: se existir docs/entrega/integrantes.local.json (fora do Git, porque o
+repositório é público), a matrícula aparece na capa e na identificação da equipe da
+Sprint 1. Formato: {"matriculas": {"Nome completo como em entrega.json": "01234567"}}.
+Sem o arquivo, o PDF sai sem matrículas.
 """
 import argparse
 import html
@@ -35,6 +40,9 @@ ENTREGA = ROOT / 'docs' / 'entrega'
 # Links relativos para arquivos do repositório viram links para o GitHub (lido de entrega.json).
 REPOSITORIO = 'https://github.com/Alessandro-Mathews/trainingHub'
 OUT = ROOT / 'build' / 'entrega'
+INTEGRANTES_LOCAL = ENTREGA / 'integrantes.local.json'
+LIMITE_LINHA_CAPA = 62  # caracteres; acima disso, a matrícula vai para uma linha menor abaixo do nome
+BLOCO_INTEGRANTES = re.compile(r'<!-- integrantes:inicio.*?-->.*?<!-- integrantes:fim -->', re.S)
 CHROME_CANDIDATES = [
     os.environ.get('CHROME', ''),
     r'C:\Program Files\Google\Chrome\Application\chrome.exe',
@@ -60,6 +68,8 @@ body { font: 10.5pt/1.5 "Segoe UI", Arial, sans-serif; color: #0F172A; margin: 0
 .capa .titulo { font-size: 20pt; font-weight: 700; color: #0F172A; text-transform: uppercase; letter-spacing: .5pt; }
 .capa .linha { width: 40mm; border-top: 1.2pt solid #22C55E; margin: 4mm auto; }
 .capa .subtitulo { font-size: 14pt; text-wrap: balance; }
+.capa .integrante { white-space: nowrap; }
+.capa .integrante .matricula { font-size: 10pt; color: #334155; margin-bottom: 1mm; }
 .capa .natureza { margin-left: 50%; text-align: justify; font-size: 11pt; line-height: 1.4; hyphens: auto; }
 .sumario .repositorio { font-size: 10pt; color: #334155; margin: -3mm 0 6mm; }
 .parte { break-before: page; }
@@ -279,7 +289,17 @@ def capa(meta):
     simbolo = ROOT / 'docs' / 'entrega' / 'traininghub-simbolo.png'
     simbolo_html = f'<img class="simbolo" src="{simbolo.as_uri()}" alt="">' if simbolo.is_file() else ''
     esc = lambda value: html.escape(str(value))
-    integrantes = '<br>'.join(esc(nome) for nome in meta['integrantes'])
+    matriculas = meta.get('matriculas')
+    if matriculas:
+        linhas = []
+        for nome in meta['integrantes']:
+            if len(nome) + 3 + len(matriculas[nome]) <= LIMITE_LINHA_CAPA:
+                linhas.append(f'<div class="integrante">{esc(nome)} — {esc(matriculas[nome])}</div>')
+            else:
+                linhas.append(f'<div class="integrante">{esc(nome)}<div class="matricula">{esc(matriculas[nome])}</div></div>')
+        integrantes = ''.join(linhas)
+    else:
+        integrantes = '<br>'.join(esc(nome) for nome in meta['integrantes'])
     professores = ' e '.join(esc(nome) for nome in meta['professores'])
     natureza = (f"Documento de entrega final das Sprints 1 a 12 do Grupo {esc(meta['grupo'])}, apresentado à "
                 f"disciplina de {esc(meta['disciplina'])}, em integração com {esc(meta['disciplina_integrada'])}, "
@@ -307,6 +327,26 @@ def sumario(headings_by_part, pages):
     return (f'<section class="sumario parte"><h1>Sumário</h1>'
             f'<p class="repositorio">Repositório: <a href="{repositorio}">{repositorio}</a></p>'
             f'<ol>{"".join(items)}</ol></section>')
+
+
+def carregar_matriculas(meta):
+    """Lê integrantes.local.json, se existir; exige uma matrícula numérica para cada integrante."""
+    if not INTEGRANTES_LOCAL.is_file():
+        return None
+    dados = json.loads(INTEGRANTES_LOCAL.read_text(encoding='utf-8'))
+    matriculas = {str(nome): str(valor).strip() for nome, valor in dados.get('matriculas', {}).items()}
+    faltam = [nome for nome in meta['integrantes'] if not matriculas.get(nome, '').isdigit()]
+    if faltam:
+        sys.exit(f'{INTEGRANTES_LOCAL.name}: matrícula ausente ou inválida para: {", ".join(faltam)}')
+    return matriculas
+
+
+def tabela_integrantes(meta):
+    """Tabela Markdown da identificação da equipe, com matrícula e papel."""
+    linhas = ['| Nome | Matrícula | Papel |', '| --- | --- | --- |']
+    for nome in meta['integrantes']:
+        linhas.append(f"| {nome} | {meta['matriculas'][nome]} | {meta.get('papeis', {}).get(nome, '—')} |")
+    return 'Integrantes:\n\n' + '\n'.join(linhas) + '\n'
 
 
 def mermaid_js():
@@ -359,10 +399,14 @@ def main():
     global REPOSITORIO
     meta = json.loads((ENTREGA / 'entrega.json').read_text(encoding='utf-8'))
     REPOSITORIO = meta['repositorio'].rstrip('/')
+    meta['matriculas'] = carregar_matriculas(meta)
+    print('Matrículas:', f'{INTEGRANTES_LOCAL.name} encontrado' if meta['matriculas'] else 'sem arquivo local (PDF sem matrículas)')
     pendencias = [f'entrega.json: {value}' for value in PENDENCIA.findall(json.dumps(meta, ensure_ascii=False))]
     partes = []
     for parte in meta['partes']:
         source = (ENTREGA / parte['arquivo']).read_text(encoding='utf-8')
+        if meta['matriculas']:
+            source = BLOCO_INTEGRANTES.sub(lambda _: tabela_integrantes(meta), source)
         pendencias += [f"{parte['arquivo']}: {item}" for item in PENDENCIA.findall(source)]
         headings = []
         body = markdown(source, ENTREGA, parte['numero'], headings)
