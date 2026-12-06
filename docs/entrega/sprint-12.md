@@ -15,7 +15,7 @@ Integrantes:
 - Alessandro Mathews Cardoso Dornelas dos Santos
 - Eduardo Rafael Silva Santos
 - Gabryella Tainá Melo Silva
-- Luis Gabriel da Silva Araujo
+- Luis Gabriel da Silva Araújo
 - Victhor Emanuel Soares Brito
 
 ## Descrição da versão final
@@ -118,7 +118,7 @@ Situação no code freeze (04/12/2026, 16:01, commit `a2e60f9`):
   ferramentas; entram na `main` com o merge da TH-62).
 - [x] Tag `v1.0.0` e release publicadas em 04/12/2026, depois do code freeze, no merge da
   TH-62 (`dee7f12`, PR #48).
-- [ ] Vídeos 16:9 e 9:16.
+- [x] Vídeos 16:9 e 9:16 gravados e publicados, depois da release (ver "Vídeos").
 
 ## Evidências dos módulos
 
@@ -260,41 +260,140 @@ O último comando mostra o hash registrado na tabela.
 - Documentação técnica por entrega: `docs/TH-*.md`.
 - Esta entrega: `docs/entrega/`. O PDF é gerado por `tools/gerar_pdf_entrega.py`.
 
-## Planejamento dos vídeos
+## Vídeos
+
+**Situação: concluído.** Os dois vídeos foram gravados e publicados.
+
+| Vídeo | Formato | Duração | Onde | Link |
+| --- | --- | --- | --- | --- |
+| Apresentação completa | 16:9 horizontal | ≈ 5 min 40 s | YouTube | [youtu.be/LD7jfY3yAm4](https://youtu.be/LD7jfY3yAm4) |
+| Divulgação | 9:16 vertical | 30 a 60 s | Instagram | [instagram.com/reel/Dgl-FlbBQkG](https://www.instagram.com/reel/Dgl-FlbBQkG/) |
+
+### Planejamento e gravação
 
 Os dois vídeos usam os dados de demonstração (`tools/dados-demo.json`, importados com
 `tools/importar_dados.py`) num banco separado, nunca no banco de desenvolvimento.
 
 | Vídeo | Formato | Duração | Público | Gravação |
 | --- | --- | --- | --- | --- |
-| Apresentação | 16:9 horizontal, 1920 × 1080 | até 10 min | Banca e professores | Tela do navegador + narração; rosto opcional na abertura |
+| Apresentação | 16:9 horizontal, 1920 × 1080 | 5 a 6 min (limite: 10 min) | Banca e professores | Cenas animadas em HTML (intro + uma por integrante), gravadas em tela cheia; gravações de tela real do sistema; narração de cada integrante, um arquivo por passo |
 | Divulgação | 9:16 vertical, 1080 × 1920 | 30 a 60 s | Instagram | Tela do celular (ou DevTools em 390 px) + texto na tela |
 
 Preparação comum:
 
-- [ ] Banco de demonstração novo, com os dados importados e uma recomendação aprovada.
-- [ ] Usuários de demonstração por perfil (ADMIN, INSTRUTOR, ALUNO) com senha conhecida.
-- [ ] Navegador limpo: sem favoritos, extensões e notificações; zoom 100%.
-- [ ] Microfone testado; gravação em ambiente silencioso.
+- [x] Banco de demonstração novo, com os dados importados e uma recomendação aprovada.
+- [x] Usuários de demonstração por perfil (ADMIN, INSTRUTOR, ALUNO) com senha conhecida.
+- [x] Navegador limpo: sem favoritos, extensões e notificações; zoom 100%.
+- [x] Microfone testado; gravação em ambiente silencioso.
+- [x] Cenas animadas do 16:9 (intro + uma por integrante) gravadas em tela cheia, a
+  1920 × 1080.
+- [x] Telas reais gravadas com o pacote da release `v1.0.0` e os dados de demonstração:
+  Alunos e Planos (bloco 3), Meu treino no modo celular (bloco 4), geração, ajuste e
+  aprovação da recomendação (bloco 5).
 - [ ] Ensaio cronometrado (ver "Modelo de registro do ensaio").
 
-### Vídeo 16:9 — roteiro (até 10 min)
+### Vídeo 16:9 — roteiro (5 a 6 min)
 
-A divisão de falas é uma sugestão inicial; o ensaio confirma ou troca.
+Duração alvo: 5 a 6 minutos (limite: 10 minutos). As telas reais entram por cima da
+narração, sem aumentar o tempo.
 
-| # | Tempo | Bloco | Quem fala | Na tela | Pontos da fala |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 0:00–0:40 | Abertura | Alessandro | Página de apresentação (`/inicio.html`) | Nome do projeto, grupo, integrantes, slogan. |
-| 2 | 0:40–1:40 | Problema | Eduardo | Página de apresentação, seção "O problema" | Cadastros e fichas espalhados; restrições do aluno fora de vista; aluno sem lugar único para o treino. |
-| 3 | 1:40–2:40 | Solução e perfis | Eduardo | Login e Dashboard de cada perfil | Uma aplicação, quatro perfis; o que cada um faz. |
-| 4 | 2:40–4:00 | Arquitetura | Luis Gabriel | Diagrama de camadas | Controller → Service → Repository → SQLite; multi-tenant (404 para outra academia); sessão de servidor; autorização no backend. |
-| 5 | 4:00–4:50 | Tecnologias e qualidade | Gabryella | Lista de tecnologias; execução do CI no GitHub Actions | C++20, Drogon, SQLite, Argon2, Bootstrap local; CTest, 31 suítes Python, CI a cada PR. |
-| 6 | 4:50–6:30 | Funcionamento: gestão | Victhor | ADMIN: alunos, instrutores, vínculo, planos (alunos ativos), matrículas, exercícios ("Ver execução"), treinos | Fluxo da academia, do cadastro ao treino montado. |
-| 7 | 6:30–8:40 | Componente de otimização | Alessandro | INSTRUTOR: gerar recomendação, rascunho por dia, ajuste em modal, aprovar | Filtro de restrições, combinações equilibradas (até 17.325), pontuação, seleção exaustiva e determinística; instrutor decide. |
-| 8 | 8:40–9:20 | Área do aluno | Gabryella | ALUNO no celular: Meu treino, checklist, cronômetro, minhas matrículas | O resultado chega ao aluno. |
-| 9 | 9:20–9:50 | Encerramento | Todos (fala final: Luis Gabriel) | Página de apresentação + link do repositório | Resumo, trabalhos futuros, agradecimento. |
+- **Narração:** gravada por cada integrante, um arquivo por passo (`NN-nome-pN.m4a`).
+- **Cenas animadas:** arquivos HTML (intro, Alessandro, Eduardo, Gabryella, Luis,
+  Victhor), gravados em tela cheia a 1920 × 1080.
+- **Telas reais:** gravações do sistema (pacote da release `v1.0.0`, dados de
+  demonstração importados).
 
-Total previsto: 9 min 50 s, com 10 s de folga.
+| Bloco | Quem fala | Tempo aprox. | Visual |
+| --- | --- | --- | --- |
+| 0 | — | 0:06 | Vinheta de abertura (intro) |
+| 1 | Alessandro Mathews | 0:50 | Cenas "Problema e Solução" |
+| 2 | Eduardo Rafael | 0:55 | Cenas "Arquitetura" |
+| 3 | Gabryella Tainá | 1:00 | Cenas "Perfis e Gestão", alternando com telas reais de Alunos e Planos |
+| 4 | Luis Gabriel | 1:00 | Cenas "Exercícios e Treinos", alternando com o Meu treino real no modo celular |
+| 5 | Victhor Emanuel | 1:45 | Cenas "Motor e Qualidade", alternando com a geração e aprovação real da recomendação |
+| 6 | — | 0:06 | Logo final e link do repositório |
+| | **Total** | **≈ 5:40** | |
+
+#### 1. Alessandro Mathews — Problema e solução
+
+| Passo | Fala | Na tela |
+| --- | --- | --- |
+| 1 | "O gerenciamento de uma academia envolve muito mais do que apenas cadastrar alunos." | "O desafio" |
+| 2 | "É necessário organizar usuários, instrutores, planos, matrículas, exercícios e treinos, mantendo todas essas informações integradas e seguras." | Módulos surgindo |
+| 3 | "Quando esses dados ficam espalhados entre planilhas, anotações ou sistemas diferentes, o acompanhamento das atividades pode se tornar mais difícil." | Módulos espalhados, ligações quebradas |
+| 4 | "Foi a partir desse problema que surgiu o TrainingHub." | Módulos convergem para o hub |
+| 5 | "O TrainingHub é uma aplicação web desenvolvida para centralizar a gestão de academias em um único ambiente." | Ligações verdes |
+| 6 | "Através do sistema, é possível trabalhar com usuários, alunos, instrutores, planos, matrículas, exercícios e treinos, além de aplicar diferentes níveis de acesso de acordo com o perfil de cada usuário." | Módulos acesos + perfis |
+| 7 | "A proposta é tornar a gestão mais organizada e facilitar tanto o trabalho administrativo quanto o acompanhamento dos alunos." | Benefícios |
+
+#### 2. Eduardo Rafael — Tecnologias e arquitetura
+
+| Passo | Fala | Na tela |
+| --- | --- | --- |
+| 1 | "O TrainingHub foi desenvolvido principalmente utilizando C++20 no backend, com o framework Drogon responsável pela estrutura da aplicação web e pelas APIs HTTP." | Backend |
+| 2 | "Para persistência dos dados, utilizamos SQLite, e as senhas são protegidas com Argon2." | Dados |
+| 3 | "A interface foi construída utilizando HTML, CSS, JavaScript e Bootstrap." | Interface |
+| 4 | "Também utilizamos CMake e Ninja na compilação, vcpkg para as dependências, Git para controle de versão e GitHub para organização e integração contínua." | Ferramentas |
+| 5 | "A arquitetura do sistema foi organizada em camadas." | Cinco camadas |
+| 6 | "A interface envia as requisições para os Controllers…" | Seta 1 |
+| 7 | "…que encaminham as operações para os Services, onde ficam as principais regras de negócio." | Seta 2 |
+| 8 | "Os Services utilizam os Repositories…" | Seta 3 |
+| 9 | "…para acessar e persistir os dados no SQLite." | Seta 4 |
+| 10 | "É também nos Services que o motor de recomendação é usado." | Requisição percorre as camadas + motor |
+| 11 | "Essa separação permitiu manter o projeto mais organizado e facilitar a implementação e a manutenção dos módulos." | Frase final |
+
+#### 3. Gabryella Tainá — Perfis, isolamento, gestão e restrições
+
+| Passo | Fala | Na tela |
+| --- | --- | --- |
+| 1 | "O sistema possui autenticação baseada em sessão e trabalha com diferentes perfis de usuário: Administrador, Gestor, Instrutor e Aluno." | Quatro perfis |
+| 2 | "Cada perfil possui permissões específicas, e essas regras são verificadas diretamente no backend." | Permissões + selo |
+| 3 | "Além disso, o TrainingHub trabalha com separação dos dados por academia, impedindo que usuários de uma academia tenham acesso aos registros de outra." | Duas academias, acesso negado |
+| 4 | "No módulo de gestão, é possível cadastrar e consultar alunos e instrutores, além de definir qual instrutor será responsável pelo acompanhamento de determinado aluno." | Instrutor + alunos → tela real de Alunos |
+| 5 | "O sistema também possui um módulo comercial, onde podem ser cadastrados planos com valor e duração." | Planos → tela real de Planos |
+| 6 | "A partir desses planos, é possível realizar matrículas para os alunos e acompanhar a situação delas, que pode ser ativa, inativa ou cancelada." | Matrícula e estados |
+| 7 | "Essas funcionalidades são integradas ao banco de dados e seguem as regras de negócio definidas para o projeto." | Frase final |
+| 8 | "O sistema também registra as restrições do aluno, como lesões ou limitações, associadas a grupos musculares." | Ana com lesão em Ombros |
+| 9 | "Essas informações são usadas pelo motor de recomendação, que deixa de fora os exercícios incompatíveis." | Exercícios de Ombros riscados |
+
+#### 4. Luis Gabriel — Exercícios, treinos e área do aluno
+
+| Passo | Fala | Na tela |
+| --- | --- | --- |
+| 1 | "Outro módulo importante do TrainingHub é o gerenciamento de exercícios e treinos." | Título |
+| 2 | "O sistema possui um catálogo de exercícios organizados por grupos musculares, como peitoral, costas, ombros, bíceps, tríceps, abdômen e membros inferiores." | 11 grupos + exercícios |
+| 3 | "A partir desses exercícios, é possível criar treinos e montar sua composição." | Ficha do treino |
+| 4 | "Para cada exercício adicionado ao treino, podem ser definidos o número de séries, repetições, tempo de descanso e a ordem de execução." | Linhas da ficha |
+| 5 | "Depois que um treino é criado, ele pode ser atribuído a um aluno." | Treino → Ana |
+| 6 | "Durante essa operação, o sistema verifica regras como a academia do aluno, o treino selecionado, a situação dos registros e as permissões do usuário responsável." | Quatro verificações |
+| 7 | "Depois de atribuído, o treino aparece para o aluno na área Meu treino, pensada para o celular." | Celular |
+| 8 | "Ele vê os exercícios organizados por dia, conclui cada série e usa o cronômetro de descanso…" | Concluir série + cronômetro → tela real no modo celular |
+| 9 | "…e marca o treino do dia como concluído." | Treino do dia concluído |
+
+#### 5. Victhor Emanuel — Motor de recomendação, qualidade e encerramento
+
+| Passo | Fala | Na tela |
+| --- | --- | --- |
+| 1 | "Como parte da integração com a disciplina de Tópicos Avançados, desenvolvemos em C++ um motor próprio de recomendação de treinos, já integrado ao sistema." | Pipeline do motor |
+| 2 | "O instrutor informa quantos dias por semana e quantos exercícios por dia o aluno vai treinar." | Entrada |
+| 3 | "Primeiro, o motor filtra os exercícios incompatíveis com as restrições do aluno: uma lesão no ombro, por exemplo, exclui todos os exercícios desse grupo." | Ombros riscado |
+| 4 | "Depois, ele gera as combinações de grupos musculares por dia…" | 2.100 combinações |
+| 5 | "…distribui os exercícios e pontua cada alternativa, considerando cobertura dos grupos, preenchimento dos dias, sinergia entre músculos e tempo de recuperação…" | Três opções pontuadas |
+| 6 | "…e seleciona a melhor. A mesma entrada sempre gera o mesmo resultado." | Melhor opção → tela real gerando a recomendação da Ana |
+| 7 | "A recomendação não substitui o treino automaticamente: ela vira um rascunho, que o instrutor pode ajustar, aprovar ou rejeitar. Só depois de aprovada ela se torna o treino do aluno." | Fluxo de aprovação → tela real: ajuste no modal e aprovação |
+| 8 | "Além do desenvolvimento das funcionalidades, também tivemos uma preocupação importante com a qualidade: são mais de 30 suítes automatizadas, e o motor foi validado em 112 cenários comparando o resultado com uma implementação independente." | Números de qualidade |
+| 9 | "Também utilizamos integração contínua através do GitHub Actions para validar cada mudança, até a release final." | Push → Build → Testes → Pacote → Release |
+| 10 | "Entre os principais desafios estiveram o uso de C++ para uma aplicação web completa, a configuração do Drogon e de suas dependências, o controle de autorização entre perfis, o isolamento dos dados entre academias e a integração progressiva dos módulos. Outro desafio foi garantir que novas funcionalidades não quebrassem comportamentos já existentes, o que tornou os testes e as revisões de código uma parte importante do desenvolvimento." | Seis desafios |
+| 11 | "O resultado foi o TrainingHub, uma aplicação integrada para gerenciamento de academias, utilizando C++ desde o backend até o componente de otimização. Com o projeto, conseguimos aplicar conhecimentos de desenvolvimento web, arquitetura de software, banco de dados, segurança, testes, integração e trabalho em equipe." | Aprendizados |
+| 12 | "Esse é o TrainingHub: sua evolução em um só lugar." | Logo final |
+
+#### Diferenças em relação ao rascunho inicial da narração
+
+- **Victhor, passo 1:** o rascunho dizia que o projeto "prevê" um componente computacional. O motor de recomendação está implementado, integrado e testado; o texto foi corrigido e detalhado (passos 1 a 7), porque o enunciado da Sprint 12 exige demonstrar esse componente.
+- **Luis, passos 7 a 9:** o rascunho tratava a consulta do treino pelo aluno como algo futuro ("posteriormente"). A área Meu treino está implementada, com dias, séries, cronômetro e conclusão do dia.
+- **Gabryella, passos 8 e 9:** acrescentadas as restrições do aluno, base do filtro do motor.
+- **Eduardo, passos 2 e 10:** acrescentados o Argon2 e a ligação dos Services com o motor (opcionais).
+- **Victhor, passos 8 e 9:** acrescentados os números reais de testes e a menção à release.
 
 ### Vídeo 9:16 — roteiro (30 a 60 s)
 
@@ -336,26 +435,24 @@ Sequência e tempos:
 
 | # | Bloco | Quem fala | Tempo previsto | Tempo real | Observações |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Abertura | Alessandro Mathews Cardoso Dornelas dos Santos | 0:40 | | |
-| 2 | Problema | Eduardo Rafael Silva Santos | 1:00 | | |
-| 3 | Solução e perfis | Eduardo Rafael Silva Santos | 1:00 | | |
-| 4 | Arquitetura | Luis Gabriel da Silva Araujo | 1:20 | | |
-| 5 | Tecnologias e qualidade | Gabryella Tainá Melo Silva | 0:50 | | |
-| 6 | Funcionamento: gestão | Victhor Emanuel Soares Brito | 1:40 | | |
-| 7 | Componente de otimização | Alessandro Mathews Cardoso Dornelas dos Santos | 2:10 | | |
-| 8 | Área do aluno | Gabryella Tainá Melo Silva | 0:40 | | |
-| 9 | Encerramento | Luis Gabriel da Silva Araujo (com todos) | 0:30 | | |
-| | **Total** | | **9:50** | | |
+| 0 | Vinheta de abertura (intro) | — | 0:06 | | |
+| 1 | Problema e solução | Alessandro Mathews Cardoso Dornelas dos Santos | 0:50 | | |
+| 2 | Tecnologias e arquitetura | Eduardo Rafael Silva Santos | 0:55 | | |
+| 3 | Perfis, isolamento, gestão e restrições | Gabryella Tainá Melo Silva | 1:00 | | |
+| 4 | Exercícios, treinos e área do aluno | Luis Gabriel da Silva Araújo | 1:00 | | |
+| 5 | Motor de recomendação, qualidade e encerramento | Victhor Emanuel Soares Brito | 1:45 | | |
+| 6 | Logo final e link do repositório | — | 0:06 | | |
+| | **Total** | | **≈ 5:40** | | |
 
 Falas por integrante:
 
 | Integrante | Blocos | Tempo previsto | Tempo real |
 | --- | --- | --- | --- |
-| Alessandro Mathews Cardoso Dornelas dos Santos | 1, 7 | 2:50 | |
-| Eduardo Rafael Silva Santos | 2, 3 | 2:00 | |
-| Gabryella Tainá Melo Silva | 5, 8 | 1:30 | |
-| Luis Gabriel da Silva Araujo | 4, 9 | 1:50 | |
-| Victhor Emanuel Soares Brito | 6 | 1:40 | |
+| Alessandro Mathews Cardoso Dornelas dos Santos | 1 | 0:50 | |
+| Eduardo Rafael Silva Santos | 2 | 0:55 | |
+| Gabryella Tainá Melo Silva | 3 | 1:00 | |
+| Luis Gabriel da Silva Araújo | 4 | 1:00 | |
+| Victhor Emanuel Soares Brito | 5 | 1:45 | |
 
 Problemas encontrados:
 

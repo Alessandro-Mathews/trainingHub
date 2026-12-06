@@ -1,22 +1,31 @@
 {
   "grupo": "67",
   "projeto": "TrainingHub",
-  "subtitulo": "Sua evolução em um só lugar",
+  "subtitulo": "Sistema web de gestão de academias com motor de recomendação de treinos",
   "curso": "Ciência da Computação",
   "turma": "8NA",
   "disciplina": "Fábrica de Software",
+  "disciplina_integrada": "Tópicos Avançados",
   "instituicao": "Centro Universitário Maurício de Nassau — UNINASSAU",
   "professores": [
-    "Pryscilla de Barros Goncalves",
-    "Antenor Jorge Parnaiba da Silva"
+    "Pryscilla de Barros Gonçalves",
+    "Antenor Jorge Parnaíba da Silva"
   ],
-  "local_data": "Recife – PE, dezembro de 2026",
+  "cidade": "Recife – PE",
+  "ano": "2026",
   "repositorio": "https://github.com/Alessandro-Mathews/trainingHub",
+  "papeis": {
+    "Alessandro Mathews Cardoso Dornelas dos Santos": "Scrum Master",
+    "Eduardo Rafael Silva Santos": "Interface Web",
+    "Gabryella Tainá Melo Silva": "Documentação e vídeos",
+    "Luis Gabriel da Silva Araújo": "Testes e Qualidade",
+    "Victhor Emanuel Soares Brito": "Tech Lead"
+  },
   "integrantes": [
     "Alessandro Mathews Cardoso Dornelas dos Santos",
     "Eduardo Rafael Silva Santos",
     "Gabryella Tainá Melo Silva",
-    "Luis Gabriel da Silva Araujo",
+    "Luis Gabriel da Silva Araújo",
     "Victhor Emanuel Soares Brito"
   ],
   "partes": [
