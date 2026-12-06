@@ -118,7 +118,7 @@ Situação no code freeze (04/12/2026, 16:01, commit `a2e60f9`):
   ferramentas; entram na `main` com o merge da TH-62).
 - [x] Tag `v1.0.0` e release publicadas em 04/12/2026, depois do code freeze, no merge da
   TH-62 (`dee7f12`, PR #48).
-- [ ] Vídeos 16:9 e 9:16.
+- [x] Vídeos 16:9 e 9:16 gravados e publicados, depois da release (ver "Vídeos").
 
 ## Evidências dos módulos
 
@@ -260,7 +260,16 @@ O último comando mostra o hash registrado na tabela.
 - Documentação técnica por entrega: `docs/TH-*.md`.
 - Esta entrega: `docs/entrega/`. O PDF é gerado por `tools/gerar_pdf_entrega.py`.
 
-## Planejamento dos vídeos
+## Vídeos
+
+**Situação: concluído.** Os dois vídeos foram gravados e publicados.
+
+| Vídeo | Formato | Duração | Onde | Link |
+| --- | --- | --- | --- | --- |
+| Apresentação completa | 16:9 horizontal | ≈ 5 min 40 s | YouTube | [youtu.be/LD7jfY3yAm4](https://youtu.be/LD7jfY3yAm4) |
+| Divulgação | 9:16 vertical | 30 a 60 s | Instagram | [instagram.com/reel/Dgl-FlbBQkG](https://www.instagram.com/reel/Dgl-FlbBQkG/) |
+
+### Planejamento e gravação
 
 Os dois vídeos usam os dados de demonstração (`tools/dados-demo.json`, importados com
 `tools/importar_dados.py`) num banco separado, nunca no banco de desenvolvimento.
@@ -272,13 +281,13 @@ Os dois vídeos usam os dados de demonstração (`tools/dados-demo.json`, import
 
 Preparação comum:
 
-- [ ] Banco de demonstração novo, com os dados importados e uma recomendação aprovada.
-- [ ] Usuários de demonstração por perfil (ADMIN, INSTRUTOR, ALUNO) com senha conhecida.
-- [ ] Navegador limpo: sem favoritos, extensões e notificações; zoom 100%.
-- [ ] Microfone testado; gravação em ambiente silencioso.
-- [ ] Cenas animadas do 16:9 (intro + uma por integrante) gravadas em tela cheia, a
+- [x] Banco de demonstração novo, com os dados importados e uma recomendação aprovada.
+- [x] Usuários de demonstração por perfil (ADMIN, INSTRUTOR, ALUNO) com senha conhecida.
+- [x] Navegador limpo: sem favoritos, extensões e notificações; zoom 100%.
+- [x] Microfone testado; gravação em ambiente silencioso.
+- [x] Cenas animadas do 16:9 (intro + uma por integrante) gravadas em tela cheia, a
   1920 × 1080.
-- [ ] Telas reais gravadas com o pacote da release `v1.0.0` e os dados de demonstração:
+- [x] Telas reais gravadas com o pacote da release `v1.0.0` e os dados de demonstração:
   Alunos e Planos (bloco 3), Meu treino no modo celular (bloco 4), geração, ajuste e
   aprovação da recomendação (bloco 5).
 - [ ] Ensaio cronometrado (ver "Modelo de registro do ensaio").

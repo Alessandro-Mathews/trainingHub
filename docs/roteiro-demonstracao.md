@@ -1,9 +1,9 @@
 # Roteiro de demonstração — TrainingHub
 
 Roteiro da apresentação ao vivo (5 a 6 minutos). Segue os mesmos blocos e falas do
-vídeo 16:9 ([Sprint 12, "Planejamento dos vídeos"](entrega/sprint-12.md#planejamento-dos-vídeos)),
-para que vídeo e banca contem a mesma história. A demonstração usa um banco novo, com
-os dados de demonstração. **Nunca use o banco de desenvolvimento.**
+vídeo 16:9 ([Sprint 12, "Vídeos"](entrega/sprint-12.md#vídeos)), para que vídeo e banca
+contem a mesma história. O vídeo publicado está em <https://youtu.be/LD7jfY3yAm4>. A
+demonstração usa um banco novo, com os dados de demonstração. **Nunca use o banco de desenvolvimento.**
 
 ## Preparação (na véspera)
 

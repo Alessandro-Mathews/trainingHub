@@ -1,4 +1,4 @@
-﻿# TrainingHub — Status de Implementação
+# TrainingHub — Status de Implementação
 
 Estado em **04/12/2026**, na `main` no commit `a2e60f9` (merge do PR #47, TH-66), mais a
 documentação da TH-62. O CI desse commit passou
@@ -84,7 +84,9 @@ Também foram testados:
 
 ## Pendências para a entrega final
 
-- Gravação dos dois vídeos e registro do ensaio cronometrado (Sprint 12).
+- Registro do ensaio cronometrado (Sprint 12). Os vídeos 16:9 e 9:16 já foram gravados e
+  publicados (16:9: <https://youtu.be/LD7jfY3yAm4>; 9:16:
+  <https://www.instagram.com/reel/Dgl-FlbBQkG/>).
 
 Code freeze: 04/12/2026, 16:01, no commit `a2e60f9`. O build local foi restaurado em
 04/12/2026 (testes C++ compilados e executados com MSYS2 UCRT64).

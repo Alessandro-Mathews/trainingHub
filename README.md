@@ -246,6 +246,13 @@ Não há variáveis de ambiente obrigatórias nem credenciais no repositório.
 
 Abra <http://127.0.0.1:8080>. A página de apresentação fica em `/inicio.html`.
 
+## Vídeos de apresentação
+
+- **Apresentação completa (16:9, ≈ 5 min 40 s):** <https://youtu.be/LD7jfY3yAm4>
+- **Divulgação (9:16, Instagram):** <https://www.instagram.com/reel/Dgl-FlbBQkG/>
+
+Roteiro e planejamento: [Sprint 12, "Vídeos"](docs/entrega/sprint-12.md#vídeos).
+
 ## Testes
 
 Com o build feito e o `PATH` do passo 4:
